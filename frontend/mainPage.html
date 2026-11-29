@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+</head>
+<body>
+    <header class="header">
+        <a class="logo" href="#">[CLUB NAME]</a>
+        <nav class="nav" aria-label="Main">
+          <a class="nav__link" href="#">Home</a>
+          <a class="btn btn--outline btn--small" href="#">Log in</a>
+          <a class="btn btn--primary btn--small" href="#">Register</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+        <div class="hero__text">
+            <p class="eyebrow">TENNIS CLUB MANAGEMENT</p>
+            <h1 class="hero__title">
+            Your club.<br>Your trainings.<br><span class="accent">Your game.</span>
+            </h1>
+            <p class="hero__lead">
+            Join trainings, find partners for matches and follow your club's ranking, all in one place.
+            </p>
+            <div class="hero__actions">
+            <a class="btn btn--primary" href="#">Join the club</a>
+            <a class="btn btn--outline" href="#">Log in</a>
+            </div>
+        </div>
+
+        <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Top-down tennis court illustration">
+            <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14"/>
+            <g class="court__lines">
+            <rect x="30" y="30" width="240" height="340"/>
+            <rect x="60" y="30" width="180" height="340"/>
+            <line x1="60" y1="110" x2="240" y2="110"/>
+            <line x1="60" y1="290" x2="240" y2="290"/>
+            <line x1="150" y1="110" x2="150" y2="290"/>
+            </g>
+            <line class="court__net" x1="20" y1="200" x2="280" y2="200"/>
+            <circle class="court__ball" cx="205" cy="150" r="14"/>
+        </svg>
+    </section>
+
+    <section class="features" aria-label="What you can do">
+      <article class="card">
+        <h2 class="card__title">Group trainings</h2>
+        <p class="card__text">Join as a main participant or a reserve. When a place opens up, the reserve moves up
+          automatically.</p>
+      </article>
+
+      <article class="card">
+        <h2 class="card__title">Individual sessions</h2>
+        <p class="card__text">Pick a coach and a free hour, book it and cancel when you need to.</p>
+      </article>
+
+      <article class="card">
+        <h2 class="card__title">Matches</h2>
+        <p class="card__text">Post an invitation or accept one from a player in your club, then enter the result.</p>
+      </article>
+      <article class="card">
+        <h2 class="card__title">Rankings</h2>
+        <p class="card__text">Follow your rating and your place in the club ranking.</p>
+      </article>
+    </section>
+ 
+    <section class="banner">
+      <div>
+        <p class="banner__label">READY?</p>
+        <p class="banner__title">Create a profile and sign up for your first training</p>
+      </div>
+      <a class="btn btn--primary" href="#">Register now</a>
+    </section>
+  </main>
+
+</body>
+</html>

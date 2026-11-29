@@ -1,0 +1,263 @@
+:root {
+  --bg: #0F1B2D;
+  --surface: #17263B;
+  --outline: #5B6B82;
+  --text: #F2F5F9;
+  --text-muted: #A9B6C8;
+  --accent: #D4E157;
+  --clay: #E0713F;
+
+  --font-display: "Barlow Condensed", sans-serif;
+  --font-body: Inter, sans-serif;
+
+  --page-pad: max(32px, calc((100% - 1440px) / 2));
+  --radius: 14px;
+  --radius-btn: 10px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+/*Buttons*/
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  font: 600 16px var(--font-body);
+  cursor: pointer;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.btn--outline {
+  border-color: var(--outline);
+  color: var(--text);
+  background: transparent;
+}
+
+.btn--small {
+  padding: 10px 20px;
+}
+
+.btn--primary {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.btn--outline {
+  border-color: var(--outline);
+  color: var(--text);
+  background: transparent;
+}
+
+/*Header Part*/
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px var(--page-pad);
+}
+
+.logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 28px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  font-size: 15px;
+}
+
+.nav__link:hover {
+  color: var(--accent);
+}
+
+/* Hero/Text*/
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  padding: 48px var(--page-pad) 64px;
+}
+
+.hero__text {
+  flex: 1 1 420px;
+  max-width: 640px;
+}
+
+.eyebrow {
+  margin: 0 0 16px;
+  font: 600 13px var(--font-body);
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+
+.hero__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 88px;
+  line-height: 0.95;
+}
+
+.hero__lead {
+  margin: 24px 0 32px;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/*Court Drawing*/
+.court {
+  flex: 0 1 320px;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
+}
+
+.court__surface {
+  fill: var(--clay);
+}
+
+.court__lines {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 3;
+}
+
+.court__net {
+  stroke: var(--bg);
+  stroke-width: 5;
+  stroke-dasharray: 8 6;
+}
+
+.court__ball {
+  fill: var(--accent);
+}
+
+/*Feature cards*/
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+  padding: 0 var(--page-pad) 56px;
+}
+
+.card {
+  padding: 24px;
+  background: var(--surface);
+  border-top: 4px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.card--clay {
+  border-top-color: var(--clay);
+}
+
+.card__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 28px;
+}
+
+.card__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/*Banner at the bottom*/
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 var(--page-pad) 56px;
+  padding: 32px;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.banner__label {
+  margin: 0 0 8px;
+  font: 600 12px var(--font-body);
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
+.banner__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+/*For Small screens*/
+@media (max-width: 768px) {
+  :root {
+    --page-pad: 24px;
+  }
+
+  .hero__title {
+    font-size: 56px;
+  }
+
+  .nav {
+    gap: 16px;
+  }
+
+  .banner__title {
+    font-size: 28px;
+  }
+}
