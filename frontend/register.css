@@ -154,7 +154,7 @@
   accent-color: var(--accent);
 }
 
-/* ---------- Small screens ---------- */
+/* For Small screens */
 @media (max-width: 768px) {
   .auth { flex-direction: column; }
   .auth__brand { flex: none; padding: 24px; }
