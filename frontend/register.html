@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="register.css">
+</head>
+
+<body>
+    <div class="auth">
+
+        <aside class="auth__brand">
+            <a class="logo" href="mainPage.html">[CLUB NAME]</a>
+
+            <div class="auth__brand-center">
+                <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Top-down tennis court illustration">
+                    <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14" />
+                    <g class="court__lines">
+                        <rect x="30" y="30" width="240" height="340" />
+                        <rect x="60" y="30" width="180" height="340" />
+                        <line x1="60" y1="110" x2="240" y2="110" />
+                        <line x1="60" y1="290" x2="240" y2="290" />
+                        <line x1="150" y1="110" x2="150" y2="290" />
+                    </g>
+                    <line class="court__net" x1="20" y1="200" x2="280" y2="200" />
+                    <circle class="court__ball" cx="205" cy="150" r="14" />
+                </svg>
+                <p class="auth__tagline">Your club. Your trainings.</p>
+            </div>
+
+            <p class="auth__note">Trainings, matches and rankings in one place.</p>
+        </aside>
+
+        <main class="auth__panel">
+            <form class="form" id="register-form" novalidate>
+                <div>
+                    <h1 class="form__title">Join the club</h1>
+                    <p class="form__lead">Create an account to sign up for trainings and matches.</p>
+                </div>
+
+                <p class="form__error" id="register-error" role="alert" hidden></p>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label class="field__label" for="first-name">First name</label>
+                        <input class="field__input" id="first-name" name="firstName" type="text"
+                            autocomplete="given-name" required>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="last-name">Last name</label>
+                        <input class="field__input" id="last-name" name="lastName" type="text"
+                            autocomplete="family-name" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="email">Email</label>
+                    <input class="field__input" id="email" name="email" type="email" placeholder="you@example.com"
+                        autocomplete="email" required>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="club">Club</label>
+                    <select class="field__input field__select" id="club" name="club" required>
+                        <option value="" selected disabled>Select your club</option>
+                        <!-- options come from the clubs API later -->
+                    </select>
+                </div>
+
+                <div class="club-map" id="club-map" hidden></div>
+
+                <div class="field">
+                    <label class="field__label" for="password">Password</label>
+                    <input class="field__input" id="password" name="password" type="password"
+                        autocomplete="new-password" required>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="confirm-password">Confirm password</label>
+                    <input class="field__input" id="confirm-password" name="confirmPassword" type="password"
+                        autocomplete="new-password" required>
+                </div>
+
+                <label class="check">
+                    <input type="checkbox" id="privacy" name="privacy" required>
+                    <span>I agree to the club rules and the privacy policy</span>
+                </label>
+
+                <button class="btn btn--primary btn--block" type="submit">Create account</button>
+
+                <p class="form__alt">Already a member? <a class="form__link" href="login.html">Log in</a></p>
+            </form>
+        </main>
+
+    </div>
+</body>
+
+</html>
