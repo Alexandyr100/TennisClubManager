@@ -113,7 +113,7 @@
 .form__link { color: var(--accent); font-weight: 600; }
 .form__link:hover { text-decoration: underline; }
 
-/* ---------- Small screens ---------- */
+/* For Small screens */
 @media (max-width: 768px) {
   .auth { flex-direction: column; }
   .auth__brand { flex: none; padding: 24px; }
