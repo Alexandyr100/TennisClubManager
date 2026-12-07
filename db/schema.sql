@@ -28,6 +28,7 @@ CREATE TABLE users (
     first_name varchar(100) NOT NULL,
     last_name varchar(100) NOT NULL,
     email varchar(255) NOT NULL UNIQUE,
+    phone varchar(30),
     password_hash varchar(255) NOT NULL,
     role user_role NOT NULL DEFAULT 'player',
     elo_rating integer NOT NULL DEFAULT 1000,
