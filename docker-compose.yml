@@ -20,6 +20,22 @@ services:
     networks:
       - tennis-net
 
+  app-server:
+    build:
+      context: ./backend
+    container_name: tennis-club-app
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-tennis_club_db}
+      DB_USER: ${POSTGRES_USER:-postgres}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "8080:8080"
+    networks:
+      - tennis-net
+
 volumes:
   pgdata:
 
