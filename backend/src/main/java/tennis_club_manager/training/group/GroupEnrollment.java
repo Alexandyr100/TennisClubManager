@@ -112,4 +112,47 @@ public class GroupEnrollment {
     public LocalDateTime getEnrolledAt() {
         return enrolledAt;
     }
+
+
+    // Cancel an active enrollment
+    public void cancel() {
+        if (status == EnrollmentStatus.cancelled) {
+            throw new IllegalStateException(
+                    "Enrollment is already cancelled"
+            );
+        }
+
+        this.status = EnrollmentStatus.cancelled;
+        this.queuePosition = null;
+    }
+
+    // Promote the first reserve to a main player
+    public void promoteToMain() {
+        if (status != EnrollmentStatus.reserve) {
+            throw new IllegalStateException(
+                    "Only reserve players can be promoted"
+            );
+        }
+
+        this.status = EnrollmentStatus.main;
+        this.queuePosition = null;
+    }
+
+    // Update position after a reserve leaves
+    public void updateReservePosition(int newPosition) {
+        if (status != EnrollmentStatus.reserve) {
+            throw new IllegalStateException(
+                    "Only reserves have a queue position"
+            );
+        }
+
+        if (newPosition < 1 || newPosition > 4) {
+            throw new IllegalArgumentException(
+                    "Reserve position must be between 1 and 4"
+            );
+        }
+
+        this.queuePosition = newPosition;
+    }
+
 }

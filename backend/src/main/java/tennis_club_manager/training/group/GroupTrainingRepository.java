@@ -17,13 +17,11 @@ import java.util.UUID;
 public interface GroupTrainingRepository
         extends JpaRepository<GroupTraining, UUID> {
 
-    // Намиране на тренировка по ID и клуб
     Optional<GroupTraining> findByIdAndClubId(
             UUID id,
             UUID clubId
     );
 
-    // Всички тренировки за даден клуб, дата и статус
     List<GroupTraining>
     findByClubIdAndScheduledDateAndStatusOrderByStartTimeAsc(
             UUID clubId,
@@ -31,7 +29,6 @@ public interface GroupTrainingRepository
             GroupTraining.TrainingStatus status
     );
 
-    // Тренировки на даден треньор за конкретна дата
     List<GroupTraining>
     findByClubIdAndCoachIdAndScheduledDateAndStatus(
             UUID clubId,
@@ -40,7 +37,6 @@ public interface GroupTrainingRepository
             GroupTraining.TrainingStatus status
     );
 
-    // Заключване на тренировката при записване
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT t

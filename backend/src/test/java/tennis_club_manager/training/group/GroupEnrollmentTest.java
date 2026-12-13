@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class GroupEnrollmentTest {
 
-    // 1. Успешно записване като основен участник
     @Test
     void shouldCreateMainEnrollment() {
 
@@ -34,7 +33,6 @@ class GroupEnrollmentTest {
         assertNull(enrollment.getQueuePosition());
     }
 
-    // 2. Успешно записване като първа резерва
     @Test
     void shouldCreateReserveEnrollment() {
 
@@ -53,7 +51,6 @@ class GroupEnrollmentTest {
         assertEquals(1, enrollment.getQueuePosition());
     }
 
-    // 3. Позволена е четвърта резервна позиция
     @Test
     void shouldAllowFourthReservePosition() {
 
@@ -67,7 +64,6 @@ class GroupEnrollmentTest {
         assertEquals(4, enrollment.getQueuePosition());
     }
 
-    // 4. Резерва трябва да има позиция
     @Test
     void shouldRejectReserveWithoutPosition() {
 
@@ -81,7 +77,6 @@ class GroupEnrollmentTest {
         );
     }
 
-    // 5. Не се позволява пета резервна позиция
     @Test
     void shouldRejectInvalidReservePosition() {
 
@@ -94,8 +89,6 @@ class GroupEnrollmentTest {
                 )
         );
     }
-
-    // 6. Основен участник не трябва да има позиция
     @Test
     void shouldRejectMainEnrollmentWithPosition() {
 
@@ -109,7 +102,6 @@ class GroupEnrollmentTest {
         );
     }
 
-    // 7. Проверка на датата на записване
     @Test
     void shouldSetEnrollmentDate() {
 
@@ -145,4 +137,149 @@ class GroupEnrollmentTest {
 
         assertNull(enrollment.getQueuePosition());
     }
+
+
+    @Test
+    void shouldCancelMainEnrollment() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        enrollment.cancel();
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.cancelled,
+                enrollment.getStatus()
+        );
+
+        assertNull(enrollment.getQueuePosition());
+    }
+
+    @Test
+    void shouldCancelReserveEnrollment() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                2
+        );
+
+        enrollment.cancel();
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.cancelled,
+                enrollment.getStatus()
+        );
+
+        assertNull(enrollment.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectDoubleCancellation() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        enrollment.cancel();
+
+        assertThrows(IllegalStateException.class, () ->
+                enrollment.cancel()
+        );
+    }
+
+    @Test
+    void shouldPromoteReserveToMain() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                1
+        );
+
+        enrollment.promoteToMain();
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.main,
+                enrollment.getStatus()
+        );
+
+        assertNull(enrollment.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectPromotingMainPlayer() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        assertThrows(IllegalStateException.class, () ->
+                enrollment.promoteToMain()
+        );
+    }
+
+    @Test
+    void shouldUpdateReservePosition() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                3
+        );
+
+        enrollment.updateReservePosition(2);
+
+        assertEquals(2, enrollment.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectInvalidUpdatedPosition() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                2
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                enrollment.updateReservePosition(0)
+        );
+
+        assertThrows(IllegalArgumentException.class, () ->
+                enrollment.updateReservePosition(5)
+        );
+
+        assertEquals(2, enrollment.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectUpdatingMainPlayerPosition() {
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        assertThrows(IllegalStateException.class, () ->
+                enrollment.updateReservePosition(1)
+        );
+    }
+
 }

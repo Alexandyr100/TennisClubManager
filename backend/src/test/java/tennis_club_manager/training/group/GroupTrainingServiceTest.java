@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
 
@@ -44,14 +46,12 @@ class GroupTrainingServiceTest {
         );
     }
 
-    // Симулира намиране на тренировка
     private void mockTraining(GroupTraining training) {
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId, clubId
         )).thenReturn(Optional.of(training));
     }
 
-    // Симулира записването в базата данни
     private void mockSave() {
         when(enrollmentRepository.save(
                 any(GroupEnrollment.class)
@@ -60,7 +60,6 @@ class GroupTrainingServiceTest {
         );
     }
 
-    // 1. Записване като основен участник
     @Test
     void shouldEnrollPlayerAsMain() {
 
@@ -97,7 +96,6 @@ class GroupTrainingServiceTest {
         );
     }
 
-    // 2. Записване като резерва
     @Test
     void shouldEnrollPlayerAsReserve() {
 
@@ -129,7 +127,6 @@ class GroupTrainingServiceTest {
         assertEquals(2, result.getQueuePosition());
     }
 
-    // 3. Отказ, когато всички места са заети
     @Test
     void shouldRejectWhenTrainingIsFull() {
 
@@ -156,7 +153,6 @@ class GroupTrainingServiceTest {
         verify(enrollmentRepository, never()).save(any());
     }
 
-    // 4. Отказ при повторно записване
     @Test
     void shouldRejectDuplicateEnrollment() {
 
@@ -178,7 +174,6 @@ class GroupTrainingServiceTest {
         verify(enrollmentRepository, never()).save(any());
     }
 
-    // 5. Отказ за отменена тренировка
     @Test
     void shouldRejectCancelledTraining() {
 
@@ -199,7 +194,6 @@ class GroupTrainingServiceTest {
         verify(enrollmentRepository, never()).save(any());
     }
 
-    // 6. Отказ за вече започнала тренировка
     @Test
     void shouldRejectPastTraining() {
 
@@ -223,7 +217,6 @@ class GroupTrainingServiceTest {
         verify(enrollmentRepository, never()).save(any());
     }
 
-    // 7. Отказ при несъществуваща тренировка
     @Test
     void shouldRejectTrainingNotFound() {
 
@@ -239,4 +232,399 @@ class GroupTrainingServiceTest {
 
         verify(enrollmentRepository, never()).save(any());
     }
+
+    @Test
+    void shouldPromoteFirstReserveWhenMainCancels() {
+
+        mockTraining(createFutureTraining());
+
+        GroupEnrollment mainPlayer = new GroupEnrollment(
+                trainingId,
+                playerId,
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        GroupEnrollment firstReserve = new GroupEnrollment(
+                trainingId,
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                1
+        );
+
+        GroupEnrollment secondReserve = new GroupEnrollment(
+                trainingId,
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                2
+        );
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(trainingId),
+                        eq(playerId),
+                        anyCollection()
+                )).thenReturn(Optional.of(mainPlayer));
+
+        when(enrollmentRepository
+                .findFirstByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        trainingId,
+                        GroupEnrollment.EnrollmentStatus.reserve
+                )).thenReturn(Optional.of(firstReserve));
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        trainingId,
+                        GroupEnrollment.EnrollmentStatus.reserve
+                )).thenReturn(List.of(secondReserve));
+
+        service.cancelEnrollment(
+                clubId, trainingId, playerId
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.cancelled,
+                mainPlayer.getStatus()
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.main,
+                firstReserve.getStatus()
+        );
+
+        assertNull(firstReserve.getQueuePosition());
+        assertEquals(1, secondReserve.getQueuePosition());
+
+        verify(enrollmentRepository)
+                .saveAndFlush(mainPlayer);
+
+        verify(enrollmentRepository)
+                .saveAndFlush(firstReserve);
+
+        verify(enrollmentRepository)
+                .saveAll(List.of(secondReserve));
+    }
+
+    @Test
+    void shouldReorderReservesAfterReserveCancels() {
+
+        mockTraining(createFutureTraining());
+
+        GroupEnrollment firstReserve = new GroupEnrollment(
+                trainingId,
+                playerId,
+                GroupEnrollment.EnrollmentStatus.reserve,
+                1
+        );
+
+        GroupEnrollment secondReserve = new GroupEnrollment(
+                trainingId,
+                UUID.randomUUID(),
+                GroupEnrollment.EnrollmentStatus.reserve,
+                2
+        );
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(trainingId),
+                        eq(playerId),
+                        anyCollection()
+                )).thenReturn(Optional.of(firstReserve));
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        trainingId,
+                        GroupEnrollment.EnrollmentStatus.reserve
+                )).thenReturn(List.of(secondReserve));
+
+        service.cancelEnrollment(
+                clubId, trainingId, playerId
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.cancelled,
+                firstReserve.getStatus()
+        );
+
+        assertNull(firstReserve.getQueuePosition());
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                secondReserve.getStatus()
+        );
+
+        assertEquals(1, secondReserve.getQueuePosition());
+
+        verify(enrollmentRepository, never())
+                .findFirstByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        any(), any()
+                );
+    }
+
+    @Test
+    void shouldCancelMainWithoutReserves() {
+
+        mockTraining(createFutureTraining());
+
+        GroupEnrollment mainPlayer = new GroupEnrollment(
+                trainingId,
+                playerId,
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(trainingId),
+                        eq(playerId),
+                        anyCollection()
+                )).thenReturn(Optional.of(mainPlayer));
+
+        when(enrollmentRepository
+                .findFirstByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        trainingId,
+                        GroupEnrollment.EnrollmentStatus.reserve
+                )).thenReturn(Optional.empty());
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                        trainingId,
+                        GroupEnrollment.EnrollmentStatus.reserve
+                )).thenReturn(List.of());
+
+        service.cancelEnrollment(
+                clubId, trainingId, playerId
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.cancelled,
+                mainPlayer.getStatus()
+        );
+
+        verify(enrollmentRepository)
+                .saveAndFlush(mainPlayer);
+    }
+
+    @Test
+    void shouldRejectCancellationWithoutEnrollment() {
+
+        mockTraining(createFutureTraining());
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(trainingId),
+                        eq(playerId),
+                        anyCollection()
+                )).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.cancelEnrollment(
+                        clubId, trainingId, playerId
+                )
+        );
+
+        verify(enrollmentRepository, never())
+                .saveAndFlush(any());
+    }
+
+    @Test
+    void shouldRejectCancellationWhenTrainingNotFound() {
+
+        when(trainingRepository
+                .findByIdAndClubIdForUpdate(
+                        trainingId, clubId
+                )).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.cancelEnrollment(
+                        clubId, trainingId, playerId
+                )
+        );
+
+        verifyNoInteractions(enrollmentRepository);
+    }
+
+
+    @Test
+    void shouldCreateGroupTrainingSuccessfully() {
+
+        UUID coachId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(30);
+
+        when(trainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        date,
+                        GroupTraining.TrainingStatus.scheduled
+                )).thenReturn(List.of());
+
+        when(trainingRepository.save(
+                any(GroupTraining.class)
+        )).thenAnswer(invocation ->
+                invocation.getArgument(0)
+        );
+
+        GroupTraining result = service.createGroupTraining(
+                clubId,
+                coachId,
+                date,
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        assertEquals(clubId, result.getClubId());
+        assertEquals(coachId, result.getCoachId());
+        assertEquals(date, result.getScheduledDate());
+
+        assertEquals(
+                LocalTime.of(10, 0),
+                result.getStartTime()
+        );
+
+        assertEquals(
+                LocalTime.of(11, 30),
+                result.getEndTime()
+        );
+
+        assertEquals(
+                GroupTraining.TrainingStatus.scheduled,
+                result.getStatus()
+        );
+
+        verify(trainingRepository).save(
+                any(GroupTraining.class)
+        );
+    }
+
+    @Test
+    void shouldRejectOverlappingGroupTraining() {
+
+        UUID coachId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(30);
+
+        GroupTraining existing = new GroupTraining(
+                clubId,
+                coachId,
+                date,
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        when(trainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        date,
+                        GroupTraining.TrainingStatus.scheduled
+                )).thenReturn(List.of(existing));
+
+        assertThrows(IllegalStateException.class, () ->
+                service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(11, 0),
+                        LocalTime.of(12, 0),
+                        "INTERMEDIATE"
+                )
+        );
+
+        verify(trainingRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAllowAdjacentGroupTrainings() {
+
+        UUID coachId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(30);
+
+        GroupTraining existing = new GroupTraining(
+                clubId,
+                coachId,
+                date,
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        when(trainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        date,
+                        GroupTraining.TrainingStatus.scheduled
+                )).thenReturn(List.of(existing));
+
+        when(trainingRepository.save(
+                any(GroupTraining.class)
+        )).thenAnswer(invocation ->
+                invocation.getArgument(0)
+        );
+
+        GroupTraining result = service.createGroupTraining(
+                clubId,
+                coachId,
+                date,
+                LocalTime.of(11, 30),
+                LocalTime.of(12, 30),
+                "INTERMEDIATE"
+        );
+
+        assertNotNull(result);
+
+        assertEquals(
+                LocalTime.of(11, 30),
+                result.getStartTime()
+        );
+
+        verify(trainingRepository).save(
+                any(GroupTraining.class)
+        );
+    }
+
+    @Test
+    void shouldRejectCreatingPastTraining() {
+
+        UUID coachId = UUID.randomUUID();
+
+        LocalDate pastDate =
+                LocalDate.now().minusDays(1);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        pastDate,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        verify(trainingRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithInvalidTime() {
+
+        UUID coachId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(30);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(12, 0),
+                        LocalTime.of(10, 0),
+                        "BEGINNER"
+                )
+        );
+
+        verify(trainingRepository, never()).save(any());
+    }
+
 }
