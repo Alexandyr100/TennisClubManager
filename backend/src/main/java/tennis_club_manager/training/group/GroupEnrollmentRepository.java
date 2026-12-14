@@ -48,5 +48,10 @@ public interface GroupEnrollmentRepository
             UUID groupTrainingId,
             Collection<GroupEnrollment.EnrollmentStatus> statuses
     );
-}
 
+    List<GroupEnrollment> findByPlayerIdAndStatus(
+            UUID playerId,
+            GroupEnrollment.EnrollmentStatus status
+    );
+
+}

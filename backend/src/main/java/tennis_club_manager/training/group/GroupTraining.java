@@ -128,4 +128,54 @@ public class GroupTraining {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    public void cancel() {
+
+        if (status == TrainingStatus.cancelled) {
+            throw new IllegalStateException(
+                    "Training is already cancelled"
+            );
+        }
+
+        this.status = TrainingStatus.cancelled;
+    }
+
+    public void updateDetails(
+            UUID coachId,
+            LocalDate scheduledDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String level
+    ) {
+
+        if (status != TrainingStatus.scheduled) {
+            throw new IllegalStateException(
+                    "Cancelled training cannot be edited"
+            );
+        }
+
+        Objects.requireNonNull(coachId);
+        Objects.requireNonNull(scheduledDate);
+        Objects.requireNonNull(startTime);
+        Objects.requireNonNull(endTime);
+        Objects.requireNonNull(level);
+
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException(
+                    "End time must be after start time"
+            );
+        }
+
+        if (level.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Training level cannot be blank"
+            );
+        }
+
+        this.coachId = coachId;
+        this.scheduledDate = scheduledDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.level = level;
+    }
 }

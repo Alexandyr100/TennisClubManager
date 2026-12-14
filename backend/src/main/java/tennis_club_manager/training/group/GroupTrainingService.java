@@ -100,6 +100,15 @@ public class GroupTrainingService {
                         Math.toIntExact(reserveCount)
                 );
 
+
+        if (placement == GroupTrainingCapacityPolicy.Placement.MAIN) {
+            ensureNoOverlappingMainTraining(
+                    clubId,
+                    playerId,
+                    training
+            );
+        }
+
         GroupEnrollment enrollment;
 
         switch (placement) {
@@ -147,13 +156,12 @@ public class GroupTrainingService {
         Objects.requireNonNull(trainingId);
         Objects.requireNonNull(playerId);
 
-        trainingRepository.findByIdAndClubIdForUpdate(
-                trainingId, clubId
-        ).orElseThrow(() ->
-                new IllegalArgumentException(
-                        "Training not found"
-                )
-        );
+
+        GroupTraining training = trainingRepository
+                .findByIdAndClubIdForUpdate(trainingId, clubId)
+                .orElseThrow(
+                        GroupTrainingNotFoundException::new
+                );
 
         GroupEnrollment enrollment = enrollmentRepository
                 .findByGroupTrainingIdAndPlayerIdAndStatusIn(
@@ -173,16 +181,60 @@ public class GroupTrainingService {
         enrollment.cancel();
         enrollmentRepository.saveAndFlush(enrollment);
 
+
         if (wasMain) {
-            enrollmentRepository
-                    .findFirstByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
-                            trainingId,
-                            GroupEnrollment.EnrollmentStatus.reserve
-                    )
-                    .ifPresent(reserve -> {
-                        reserve.promoteToMain();
-                        enrollmentRepository.saveAndFlush(reserve);
-                    });
+
+            GroupEnrollment candidate =
+                    enrollmentRepository
+                            .findFirstByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                                    trainingId,
+                                    GroupEnrollment.EnrollmentStatus.reserve
+                            )
+                            .orElse(null);
+
+            if (candidate != null) {
+
+                // Check whether the first reserve can be promoted
+                boolean hasConflict = hasOverlappingMainTraining(
+                        clubId,
+                        candidate.getPlayerId(),
+                        training
+                );
+
+                if (hasConflict) {
+
+                    // Find the next eligible reserve
+                    List<GroupEnrollment> reserves =
+                            enrollmentRepository
+                                    .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                                            trainingId,
+                                            GroupEnrollment.EnrollmentStatus.reserve
+                                    );
+
+                    candidate = null;
+
+                    for (GroupEnrollment reserve : reserves) {
+
+                        if (!hasOverlappingMainTraining(
+                                clubId,
+                                reserve.getPlayerId(),
+                                training
+                        )) {
+                            candidate = reserve;
+                            break;
+                        }
+                    }
+                }
+
+                // Promote the first eligible reserve
+                if (candidate != null) {
+                    candidate.promoteToMain();
+
+                    enrollmentRepository.saveAndFlush(
+                            candidate
+                    );
+                }
+            }
         }
 
         reorderReserves(trainingId);
@@ -278,4 +330,279 @@ public class GroupTrainingService {
     }
 
 
+    @Transactional
+    public GroupTraining cancelGroupTraining(
+            UUID clubId,
+            UUID trainingId
+    ) {
+
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(trainingId);
+
+
+        GroupTraining training = trainingRepository
+                .findByIdAndClubIdForUpdate(
+                        trainingId,
+                        clubId
+                )
+                .orElseThrow(
+                        GroupTrainingNotFoundException::new
+                );
+
+
+        training.cancel();
+
+        return trainingRepository.save(training);
+    }
+
+
+    @Transactional
+    public GroupTraining updateGroupTraining(
+            UUID clubId,
+            UUID trainingId,
+            UUID coachId,
+            LocalDate scheduledDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String level
+    ) {
+
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(trainingId);
+        Objects.requireNonNull(coachId);
+        Objects.requireNonNull(scheduledDate);
+        Objects.requireNonNull(startTime);
+        Objects.requireNonNull(endTime);
+        Objects.requireNonNull(level);
+
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException(
+                    "End time must be after start time"
+            );
+        }
+
+        if (level.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Training level cannot be blank"
+            );
+        }
+
+        GroupTraining training = trainingRepository
+                .findByIdAndClubIdForUpdate(
+                        trainingId,
+                        clubId
+                )
+                .orElseThrow(
+                        GroupTrainingNotFoundException::new
+                );
+
+        if (training.getStatus()
+                != GroupTraining.TrainingStatus.scheduled) {
+            throw new IllegalStateException(
+                    "Cancelled training cannot be edited"
+            );
+        }
+
+        LocalDateTime startDateTime = LocalDateTime.of(
+                scheduledDate,
+                startTime
+        );
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Training must be in the future"
+            );
+        }
+
+        List<GroupTraining> existingTrainings =
+                trainingRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                                clubId,
+                                coachId,
+                                scheduledDate,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        for (GroupTraining existing : existingTrainings) {
+
+            if (existing == training
+                    || Objects.equals(
+                    existing.getId(),
+                    trainingId
+            )) {
+                continue;
+            }
+
+            boolean conflict =
+                    TrainingTimeConflictPolicy.overlaps(
+                            scheduledDate,
+                            startTime,
+                            endTime,
+                            existing.getScheduledDate(),
+                            existing.getStartTime(),
+                            existing.getEndTime()
+                    );
+
+            if (conflict) {
+                throw new IllegalStateException(
+                        "Coach already has an overlapping group training"
+                );
+            }
+        }
+
+        training.updateDetails(
+                coachId,
+                scheduledDate,
+                startTime,
+                endTime,
+                level
+        );
+
+        return trainingRepository.save(training);
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<GroupTraining> getScheduledTrainingsByDate(
+            UUID clubId,
+            LocalDate date
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(date);
+
+        return trainingRepository
+                .findByClubIdAndScheduledDateAndStatusOrderByStartTimeAsc(
+                        clubId,
+                        date,
+                        GroupTraining.TrainingStatus.scheduled
+                );
+    }
+
+
+    @Transactional(readOnly = true)
+    public GroupTrainingParticipantsResponse getParticipants(
+            UUID clubId,
+            UUID trainingId
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(trainingId);
+
+        trainingRepository.findByIdAndClubId(
+                trainingId,
+                clubId
+        ).orElseThrow(
+                GroupTrainingNotFoundException::new
+        );
+
+        List<GroupEnrollment> mainPlayers =
+                enrollmentRepository
+                        .findByGroupTrainingIdAndStatusIn(
+                                trainingId,
+                                Set.of(
+                                        GroupEnrollment.EnrollmentStatus.main
+                                )
+                        );
+
+        List<GroupEnrollment> reserves =
+                enrollmentRepository
+                        .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
+                                trainingId,
+                                GroupEnrollment.EnrollmentStatus.reserve
+                        );
+
+        int freeMainSlots = Math.max(
+                0,
+                4 - mainPlayers.size()
+        );
+
+        int freeReserveSlots = Math.max(
+                0,
+                4 - reserves.size()
+        );
+
+        List<GroupEnrollmentResponse> mainResponses =
+                mainPlayers.stream()
+                        .map(GroupEnrollmentResponse::from)
+                        .toList();
+
+        List<GroupEnrollmentResponse> reserveResponses =
+                reserves.stream()
+                        .map(GroupEnrollmentResponse::from)
+                        .toList();
+
+        return new GroupTrainingParticipantsResponse(
+                trainingId,
+                mainResponses,
+                reserveResponses,
+                freeMainSlots,
+                freeReserveSlots
+        );
+    }
+
+    private boolean hasOverlappingMainTraining(
+            UUID clubId,
+            UUID playerId,
+            GroupTraining newTraining
+    ) {
+        List<GroupEnrollment> mainEnrollments =
+                enrollmentRepository.findByPlayerIdAndStatus(
+                        playerId,
+                        GroupEnrollment.EnrollmentStatus.main
+                );
+
+        for (GroupEnrollment enrollment : mainEnrollments) {
+
+            if (enrollment.getGroupTrainingId()
+                    .equals(newTraining.getId())) {
+                continue;
+            }
+
+            GroupTraining existingTraining =
+                    trainingRepository.findByIdAndClubId(
+                            enrollment.getGroupTrainingId(),
+                            clubId
+                    ).orElse(null);
+
+            if (existingTraining == null) {
+                continue;
+            }
+
+            if (existingTraining.getStatus()
+                    != GroupTraining.TrainingStatus.scheduled) {
+                continue;
+            }
+
+            boolean overlaps =
+                    TrainingTimeConflictPolicy.overlaps(
+                            newTraining.getScheduledDate(),
+                            newTraining.getStartTime(),
+                            newTraining.getEndTime(),
+                            existingTraining.getScheduledDate(),
+                            existingTraining.getStartTime(),
+                            existingTraining.getEndTime()
+                    );
+
+            if (overlaps) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void ensureNoOverlappingMainTraining(
+            UUID clubId,
+            UUID playerId,
+            GroupTraining newTraining
+    ) {
+        if (hasOverlappingMainTraining(
+                clubId,
+                playerId,
+                newTraining
+        )) {
+            throw new IllegalStateException(
+                    "Player already has an overlapping group training"
+            );
+        }
+    }
 }
