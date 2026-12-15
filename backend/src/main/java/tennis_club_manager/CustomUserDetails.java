@@ -16,7 +16,7 @@ public class CustomUserDetails implements UserDetails {
     public final String email;
     public final String password;
     public final Role role;
-    public final Boolean isApproved;
+    public final boolean isApproved;
 
     public CustomUserDetails(User user) {
         this.userId = user.getId();
