@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My reservations | Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="reservations.css">
+</head>
+<body>
+
+<div class="layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar__top">
+            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+            <nav class="menu" aria-label="Main">
+                <a class="menu__link" href="dashboard.html">Dashboard</a>
+                <a class="menu__link" href="matches.html">Matches</a>
+                <a class="menu__link" href="ranking.html">Rankings</a>
+                <a class="menu__link" href="trainings.html">Trainings</a>
+                <a class="menu__link menu__link--active" href="reservations.html" aria-current="page">My reservations</a>
+                <a class="menu__link" href="profile.html">Profile</a>
+            </nav>
+        </div>
+        <div class="sidebar__user">
+            <p class="sidebar__name">Test Player</p>
+            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
+            <button class="sidebar__logout" type="button">Log out</button>
+        </div>
+    </aside>
+    <main class="main" id="app">
+        <header class="page-head">
+            <div>
+                <h1 class="page-head__title">My reservations</h1>
+                <p class="page-head__lead">Your group trainings and individual sessions.</p>
+            </div>
+            <a class="btn btn--primary" href="trainings.html">Find a training</a>
+        </header>
+        <div class="panels">
+            <section class="panel">
+                <h2 class="panel__title">UPCOMING</h2>
+                <ul class="rows">
+                    <li class="rows__item">
+                        <span class="rows__when">Sat 12 Dec, 18:00</span>
+                        <span class="rows__what">Group training · Coach Sample</span>
+                        <span class="badge badge--main">Main participant</span>
+                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
+                    </li>
+                    <li class="rows__item">
+                        <span class="rows__when">Mon 14 Dec, 18:00</span>
+                        <span class="rows__what">Individual session · Coach Sample</span>
+                        <span class="badge badge--main">Confirmed</span>
+                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
+                    </li>
+                    <li class="rows__item">
+                        <span class="rows__when">Wed 16 Dec, 10:00</span>
+                        <span class="rows__what">Group training · Coach Sample</span>
+                        <span class="badge badge--main">Main participant</span>
+                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
+                    </li>
+                </ul>
+            </section>
+            <section class="panel">
+                <h2 class="panel__title">PAST AND CANCELLED</h2>
+                <p class="state">Nothing here yet.</p>
+            </section>
+        </div>
+    </main>
+</div>
+</body>
+</html>
