@@ -18,6 +18,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import java.util.Optional;
 
+import tennis_club_manager.training.group.GroupTrainingRepository;
+import tennis_club_manager.training.group.GroupTraining;
+import tennis_club_manager.training.group.GroupEnrollmentRepository;
+
 @ExtendWith(MockitoExtension.class)
 class IndividualTrainingServiceTest {
 
@@ -25,8 +29,13 @@ class IndividualTrainingServiceTest {
     private IndividualTrainingSlotRepository slotRepository;
 
     @Mock
-    private IndividualTrainingReservationRepository
-            reservationRepository;
+    private IndividualTrainingReservationRepository reservationRepository;
+
+    @Mock
+    private GroupTrainingRepository groupTrainingRepository;
+
+    @Mock
+    private GroupEnrollmentRepository groupEnrollmentRepository;
 
     @InjectMocks
     private IndividualTrainingService service;
@@ -1330,4 +1339,121 @@ class IndividualTrainingServiceTest {
                 any(IndividualTrainingSlot.class)
         );
     }
+
+    @Test
+    void shouldRejectIndividualSlotOverlappingGroupTraining() {
+
+        GroupTraining groupTraining = mock(GroupTraining.class);
+
+        when(groupTraining.getStartTime())
+                .thenReturn(LocalTime.of(10, 0));
+
+        when(groupTraining.getEndTime())
+                .thenReturn(LocalTime.of(11, 30));
+
+        when(groupTrainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        GroupTraining.TrainingStatus.scheduled
+                ))
+                .thenReturn(List.of(groupTraining));
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> service.createSlot(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        LocalTime.of(11, 0),
+                        LocalTime.of(12, 0)
+                )
+        );
+
+        assertEquals(
+                "Coach has an overlapping group training",
+                exception.getMessage()
+        );
+
+        verify(slotRepository, never())
+                .save(any(IndividualTrainingSlot.class));
+    }
+
+    @Test
+    void shouldAllowIndividualSlotAfterGroupTraining() {
+
+        GroupTraining groupTraining = mock(GroupTraining.class);
+
+        when(groupTraining.getEndTime())
+                .thenReturn(LocalTime.of(11, 30));
+
+        when(groupTrainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        GroupTraining.TrainingStatus.scheduled
+                ))
+                .thenReturn(List.of(groupTraining));
+
+        when(slotRepository.save(
+                any(IndividualTrainingSlot.class)
+        )).thenAnswer(invocation -> invocation.getArgument(0));
+
+        IndividualTrainingSlot result = service.createSlot(
+                clubId,
+                coachId,
+                futureDate,
+                LocalTime.of(11, 30),
+                LocalTime.of(12, 30)
+        );
+
+        assertNotNull(result);
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.available,
+                result.getStatus()
+        );
+
+        verify(slotRepository).save(
+                any(IndividualTrainingSlot.class)
+        );
+    }
+
+    @Test
+    void shouldRejectIndividualSlotInsideGroupTraining() {
+
+        GroupTraining groupTraining = mock(GroupTraining.class);
+
+        when(groupTraining.getStartTime())
+                .thenReturn(LocalTime.of(10, 0));
+
+        when(groupTraining.getEndTime())
+                .thenReturn(LocalTime.of(12, 0));
+
+        when(groupTrainingRepository
+                .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        GroupTraining.TrainingStatus.scheduled
+                ))
+                .thenReturn(List.of(groupTraining));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.createSlot(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        LocalTime.of(10, 30),
+                        LocalTime.of(11, 30)
+                )
+        );
+
+        verify(slotRepository, never())
+                .save(any(IndividualTrainingSlot.class));
+    }
+
 }

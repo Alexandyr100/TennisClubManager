@@ -17,8 +17,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
-
 import java.util.Set;
+
+import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
+
+import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
@@ -28,6 +31,12 @@ class GroupTrainingServiceTest {
 
     @Mock
     private GroupEnrollmentRepository enrollmentRepository;
+
+    @Mock
+    private IndividualTrainingSlotRepository individualSlotRepository;
+
+    @Mock
+    private IndividualTrainingReservationRepository individualReservationRepository;
 
     @InjectMocks
     private GroupTrainingService service;

@@ -11,20 +11,33 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import tennis_club_manager.training.group.GroupTraining;
+import tennis_club_manager.training.group.GroupTrainingRepository;
+
+import tennis_club_manager.training.TrainingTimeConflictPolicy;
+import tennis_club_manager.training.group.GroupEnrollment;
+import tennis_club_manager.training.group.GroupEnrollmentRepository;
+
+
 @Service
 public class IndividualTrainingService {
 
     private final IndividualTrainingSlotRepository slotRepository;
+    private final IndividualTrainingReservationRepository reservationRepository;
 
-    private final IndividualTrainingReservationRepository
-            reservationRepository;
+    private final GroupTrainingRepository groupTrainingRepository;
+    private final GroupEnrollmentRepository groupEnrollmentRepository;
 
     public IndividualTrainingService(
             IndividualTrainingSlotRepository slotRepository,
-            IndividualTrainingReservationRepository reservationRepository
+            IndividualTrainingReservationRepository reservationRepository,
+            GroupTrainingRepository groupTrainingRepository,
+            GroupEnrollmentRepository groupEnrollmentRepository
     ) {
         this.slotRepository = slotRepository;
         this.reservationRepository = reservationRepository;
+        this.groupTrainingRepository = groupTrainingRepository;
+        this.groupEnrollmentRepository = groupEnrollmentRepository;
     }
 
     @Transactional
@@ -79,6 +92,28 @@ public class IndividualTrainingService {
             if (overlaps) {
                 throw new IllegalStateException(
                         "Coach already has an overlapping individual training slot"
+                );
+            }
+        }
+
+        List<GroupTraining> groupTrainings =
+                groupTrainingRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                                clubId,
+                                coachId,
+                                scheduledDate,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        for (GroupTraining groupTraining : groupTrainings) {
+
+            boolean overlaps =
+                    startTime.isBefore(groupTraining.getEndTime())
+                            && groupTraining.getStartTime().isBefore(endTime);
+
+            if (overlaps) {
+                throw new IllegalStateException(
+                        "Coach has an overlapping group training"
                 );
             }
         }
@@ -180,6 +215,11 @@ public class IndividualTrainingService {
                 );
             }
         }
+        ensureNoOverlappingGroupTraining(
+                clubId,
+                playerId,
+                slot
+        );
 
         slot.book();
 
@@ -356,5 +396,48 @@ public class IndividualTrainingService {
         slot.cancel();
 
         return slotRepository.save(slot);
+    }
+
+    private void ensureNoOverlappingGroupTraining(
+            UUID clubId,
+            UUID playerId,
+            IndividualTrainingSlot slot
+    ) {
+
+        List<GroupEnrollment> mainEnrollments =
+                groupEnrollmentRepository.findByPlayerIdAndStatus(
+                        playerId,
+                        GroupEnrollment.EnrollmentStatus.main
+                );
+
+        for (GroupEnrollment enrollment : mainEnrollments) {
+
+            GroupTraining groupTraining =
+                    groupTrainingRepository.findByIdAndClubId(
+                            enrollment.getGroupTrainingId(),
+                            clubId
+                    ).orElse(null);
+
+            if (groupTraining == null
+                    || groupTraining.getStatus()
+                    != GroupTraining.TrainingStatus.scheduled) {
+                continue;
+            }
+
+            boolean overlaps = TrainingTimeConflictPolicy.overlaps(
+                    slot.getScheduledDate(),
+                    slot.getStartTime(),
+                    slot.getEndTime(),
+                    groupTraining.getScheduledDate(),
+                    groupTraining.getStartTime(),
+                    groupTraining.getEndTime()
+            );
+
+            if (overlaps) {
+                throw new IllegalStateException(
+                        "Player already has an overlapping group training"
+                );
+            }
+        }
     }
 }
