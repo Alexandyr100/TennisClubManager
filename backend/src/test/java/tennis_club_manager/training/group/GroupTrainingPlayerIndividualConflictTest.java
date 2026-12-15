@@ -22,6 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import tennis_club_manager.training.TrainingActorLock;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingPlayerIndividualConflictTest {
 
@@ -36,6 +38,9 @@ class GroupTrainingPlayerIndividualConflictTest {
 
     @Mock
     private IndividualTrainingReservationRepository individualReservationRepository;
+
+    @Mock
+    private TrainingActorLock trainingActorLock;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -218,6 +223,23 @@ class GroupTrainingPlayerIndividualConflictTest {
                 individualReservationRepository,
                 individualSlotRepository
         );
+
+        var lockOrder = inOrder(
+                trainingActorLock,
+                trainingRepository
+        );
+
+        lockOrder.verify(trainingActorLock)
+                .lockClub(clubId);
+
+        lockOrder.verify(trainingActorLock)
+                .lockPlayer(playerId);
+
+        lockOrder.verify(trainingRepository)
+                .findByIdAndClubIdForUpdate(
+                        trainingId,
+                        clubId
+                );
     }
     @Test
     void shouldSkipConflictingReserveAndPromoteNextEligiblePlayer() {
@@ -342,6 +364,24 @@ class GroupTrainingPlayerIndividualConflictTest {
 
         verify(enrollmentRepository, never())
                 .saveAndFlush(firstReserve);
+
+        var promotionLockOrder = inOrder(
+                trainingActorLock,
+                trainingRepository,
+                enrollmentRepository
+        );
+
+        promotionLockOrder.verify(trainingActorLock)
+                .lockClub(clubId);
+
+        promotionLockOrder.verify(trainingRepository)
+                .findByIdAndClubIdForUpdate(
+                        trainingId,
+                        clubId
+                );
+
+        promotionLockOrder.verify(enrollmentRepository)
+                .saveAndFlush(secondReserve);
     }
 
     @Test

@@ -19,6 +19,8 @@ import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
 import tennis_club_manager.training.individual.IndividualTrainingReservation;
 import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
 
+import tennis_club_manager.training.TrainingActorLock;
+
 @Service
 public class GroupTrainingService {
 
@@ -26,6 +28,7 @@ public class GroupTrainingService {
     private final GroupEnrollmentRepository enrollmentRepository;
     private final IndividualTrainingSlotRepository individualSlotRepository;
     private final IndividualTrainingReservationRepository individualReservationRepository;
+    private final TrainingActorLock trainingActorLock;
 
     private static final Set<GroupEnrollment.EnrollmentStatus>
             ACTIVE_STATUSES = Set.of(
@@ -37,12 +40,14 @@ public class GroupTrainingService {
             GroupTrainingRepository trainingRepository,
             GroupEnrollmentRepository enrollmentRepository,
             IndividualTrainingSlotRepository individualSlotRepository,
-            IndividualTrainingReservationRepository individualReservationRepository
+            IndividualTrainingReservationRepository individualReservationRepository,
+            TrainingActorLock trainingActorLock
     ) {
         this.trainingRepository = trainingRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.individualSlotRepository = individualSlotRepository;
         this.individualReservationRepository = individualReservationRepository;
+        this.trainingActorLock = trainingActorLock;
     }
 
     @Transactional
@@ -54,6 +59,10 @@ public class GroupTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(trainingId);
         Objects.requireNonNull(playerId);
+
+        trainingActorLock.lockClub(clubId);
+
+        trainingActorLock.lockPlayer(playerId);
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(trainingId, clubId)
@@ -130,8 +139,6 @@ public class GroupTrainingService {
             }
         }
 
-
-
         GroupEnrollment enrollment;
 
         switch (placement) {
@@ -179,6 +186,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(trainingId);
         Objects.requireNonNull(playerId);
 
+        trainingActorLock.lockClub(clubId);
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(trainingId, clubId)
@@ -297,6 +305,8 @@ public class GroupTrainingService {
         Objects.requireNonNull(endTime);
         Objects.requireNonNull(level);
 
+        trainingActorLock.lockCoach(coachId);
+
         GroupTraining training = new GroupTraining(
                 clubId,
                 coachId,
@@ -365,6 +375,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(trainingId);
 
+        trainingActorLock.lockClub(clubId);
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(
@@ -400,6 +411,8 @@ public class GroupTrainingService {
         Objects.requireNonNull(startTime);
         Objects.requireNonNull(endTime);
         Objects.requireNonNull(level);
+
+        trainingActorLock.lockCoach(coachId);
 
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException(

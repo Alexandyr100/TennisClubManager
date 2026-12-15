@@ -22,6 +22,8 @@ import tennis_club_manager.training.group.GroupTrainingRepository;
 import tennis_club_manager.training.group.GroupTraining;
 import tennis_club_manager.training.group.GroupEnrollmentRepository;
 
+import tennis_club_manager.training.TrainingActorLock;
+
 @ExtendWith(MockitoExtension.class)
 class IndividualTrainingServiceTest {
 
@@ -36,6 +38,9 @@ class IndividualTrainingServiceTest {
 
     @Mock
     private GroupEnrollmentRepository groupEnrollmentRepository;
+
+    @Mock
+    private TrainingActorLock trainingActorLock;
 
     @InjectMocks
     private IndividualTrainingService service;

@@ -21,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import tennis_club_manager.training.TrainingActorLock;
+
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingIndividualConflictTest {
 
@@ -35,6 +38,9 @@ class GroupTrainingIndividualConflictTest {
 
     @Mock
     private IndividualTrainingReservationRepository individualReservationRepository;
+
+    @Mock
+    private TrainingActorLock trainingActorLock;
 
     @InjectMocks
     private GroupTrainingService service;

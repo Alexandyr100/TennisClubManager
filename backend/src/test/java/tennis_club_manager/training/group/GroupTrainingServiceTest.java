@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
-
 import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
+import tennis_club_manager.training.TrainingActorLock;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
@@ -37,6 +37,9 @@ class GroupTrainingServiceTest {
 
     @Mock
     private IndividualTrainingReservationRepository individualReservationRepository;
+
+    @Mock
+    private TrainingActorLock trainingActorLock;
 
     @InjectMocks
     private GroupTrainingService service;

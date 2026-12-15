@@ -18,6 +18,7 @@ import tennis_club_manager.training.TrainingTimeConflictPolicy;
 import tennis_club_manager.training.group.GroupEnrollment;
 import tennis_club_manager.training.group.GroupEnrollmentRepository;
 
+import tennis_club_manager.training.TrainingActorLock;
 
 @Service
 public class IndividualTrainingService {
@@ -28,16 +29,20 @@ public class IndividualTrainingService {
     private final GroupTrainingRepository groupTrainingRepository;
     private final GroupEnrollmentRepository groupEnrollmentRepository;
 
+    private final TrainingActorLock trainingActorLock;
+
     public IndividualTrainingService(
             IndividualTrainingSlotRepository slotRepository,
             IndividualTrainingReservationRepository reservationRepository,
             GroupTrainingRepository groupTrainingRepository,
-            GroupEnrollmentRepository groupEnrollmentRepository
+            GroupEnrollmentRepository groupEnrollmentRepository,
+            TrainingActorLock trainingActorLock
     ) {
         this.slotRepository = slotRepository;
         this.reservationRepository = reservationRepository;
         this.groupTrainingRepository = groupTrainingRepository;
         this.groupEnrollmentRepository = groupEnrollmentRepository;
+        this.trainingActorLock = trainingActorLock;
     }
 
     @Transactional
@@ -53,6 +58,9 @@ public class IndividualTrainingService {
         Objects.requireNonNull(scheduledDate);
         Objects.requireNonNull(startTime);
         Objects.requireNonNull(endTime);
+
+        trainingActorLock.lockClub(clubId);
+        trainingActorLock.lockCoach(coachId);
 
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException(
@@ -139,6 +147,8 @@ public class IndividualTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(slotId);
         Objects.requireNonNull(playerId);
+
+        trainingActorLock.lockPlayer(playerId);
 
         IndividualTrainingSlot slot = slotRepository
                 .findByIdAndClubIdForUpdate(slotId, clubId)
@@ -244,6 +254,8 @@ public class IndividualTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(slotId);
         Objects.requireNonNull(playerId);
+
+        trainingActorLock.lockPlayer(playerId);
 
         IndividualTrainingSlot slot = slotRepository
                 .findByIdAndClubIdForUpdate(slotId, clubId)
@@ -357,6 +369,8 @@ public class IndividualTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(coachId);
         Objects.requireNonNull(slotId);
+
+        trainingActorLock.lockCoach(coachId);
 
         IndividualTrainingSlot slot = slotRepository
                 .findByIdAndClubIdForUpdate(
