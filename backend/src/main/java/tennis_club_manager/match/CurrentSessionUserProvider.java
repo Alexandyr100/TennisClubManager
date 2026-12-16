@@ -3,7 +3,10 @@ package tennis_club_manager.match;
 import jakarta.servlet.http.HttpSession;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import tennis_club_manager.CustomUserDetails;
 
 @Component
 public class CurrentSessionUserProvider {
@@ -12,6 +15,19 @@ public class CurrentSessionUserProvider {
     }
 
     public SessionUser requireAuthenticatedUser(HttpSession session) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null
+                && authentication.isAuthenticated()
+                && authentication.getPrincipal() instanceof CustomUserDetails principal) {
+            UUID userId = principal.getUserId();
+            UUID clubId = principal.getClubId();
+            String role = (principal.getRole() != null) ? principal.getRole().name() : null;
+
+            if (userId != null && clubId != null && role != null && !role.isBlank()) {
+                return new SessionUser(userId, clubId, role);
+            }
+        }
+
         if (session == null) {
             throw new MatchException(HttpStatus.UNAUTHORIZED, "Необходим е вход в системата.");
         }
