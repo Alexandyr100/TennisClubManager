@@ -225,7 +225,9 @@ public class GroupTrainingService {
 
             if (candidate != null) {
 
-                boolean hasConflict =  hasConflictForMainPlacement(
+                trainingActorLock.lockPlayer(candidate.getPlayerId());
+
+                boolean hasConflict = hasConflictForMainPlacement(
                         clubId,
                         candidate.getPlayerId(),
                         training
@@ -243,6 +245,8 @@ public class GroupTrainingService {
                     candidate = null;
 
                     for (GroupEnrollment reserve : reserves) {
+
+                        trainingActorLock.lockPlayer(reserve.getPlayerId());
 
                         if (!hasConflictForMainPlacement(
                                 clubId,
