@@ -6,7 +6,7 @@ import java.util.UUID;
 public interface UserService {
     User registerUser(UserRegistrationDto registrationDto);
     List<User> getUsersByClub(UUID clubId);
-    User getUserById(UUID id);
-    void updateUserRole(UUID adminId, UUID targetUserId, Role newRole, Boolean isApproved);
-    User loginUser(UserLoginDto loginDto);
+    User getUserInClub(UUID userId, UUID clubId);
+    User updateUserRole(UUID adminClubId, UUID targetUserId, Role newRole);
 }
+

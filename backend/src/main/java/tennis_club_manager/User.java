@@ -2,8 +2,10 @@ package tennis_club_manager;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -19,38 +21,54 @@ public class User {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false)
-    private String firstName;
-
-    @Column(nullable = false)
-    private String lastName;
-
-    @Column(nullable = false, unique = true)
-    private String email;
-
-    @Column(nullable = false)
-    private String password;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Role role;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "club_id", nullable = false)
     private TennisClub club;
 
-    @Column(nullable = false)
+    @Column(name = "first_name", nullable = false, length = 100)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false, length = 100)
+    private String lastName;
+
+    @Column(nullable = false, unique = true, length = 255)
+    private String email;
+
+    @Column(length = 30)
+    private String phone;
+
+    @Column(name = "password_hash", nullable = false, length = 255)
+    private String passwordHash;
+
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "role", columnDefinition = "user_role", nullable = false)
+    @Builder.Default
+    private Role role = Role.player;
+
+    @Column(name = "elo_rating", nullable = false)
+    @Builder.Default
     private Integer eloRating = 1000;
 
-    @Column(nullable = false)
-    private Boolean isApproved = false;
+    @Column(name = "privacy_consent_at", nullable = false)
+    private OffsetDateTime privacyConsentAt;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now();
+        if (this.role == null) {
+            this.role = Role.player;
+        }
+        if (this.eloRating == null) {
+            this.eloRating = 1000;
+        }
+        if (this.privacyConsentAt == null) {
+            this.privacyConsentAt = now;
+        }
+        if (this.createdAt == null) {
+            this.createdAt = now;
+        }
     }
-
 }

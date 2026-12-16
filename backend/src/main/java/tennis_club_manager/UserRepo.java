@@ -14,4 +14,6 @@ public interface UserRepo extends JpaRepository<User, UUID> {
     boolean existsByEmail(String email);
 
     List<User> findByClubId(UUID clubId);
+
+    Optional<User> findByIdAndClubId(UUID id, UUID clubId);
 }

@@ -1,9 +1,9 @@
 package tennis_club_manager;
 
 import lombok.Getter;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.List;
@@ -11,41 +11,45 @@ import java.util.UUID;
 
 @Getter
 public class CustomUserDetails implements UserDetails {
-    public final UUID userId;
-    public final UUID clubId;
-    public final String email;
-    public final String password;
-    public final Role role;
-    public final boolean isApproved;
+    private final UUID userId;
+    private final UUID clubId;
+    private final String email;
+    private final String password;
+    private final Role role;
 
     public CustomUserDetails(User user) {
         this.userId = user.getId();
         this.clubId = user.getClub().getId();
         this.email = user.getEmail();
-        this.password = user.getPassword();
+        this.password = user.getPasswordHash();
         this.role = user.getRole();
-        this.isApproved = Boolean.TRUE.equals(user.getIsApproved());
     }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority(role.name()));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name().toUpperCase()));
     }
+
     @Override
     public String getPassword() {
         return password;
     }
+
     @Override
     public String getUsername() {
         return email;
     }
+
     @Override
     public boolean isEnabled() {
-        return isApproved;
+        return true;
     }
+
     @Override
     public boolean isAccountNonExpired() {
         return true;
     }
+
     @Override
     public boolean isAccountNonLocked() {
         return true;
@@ -55,5 +59,5 @@ public class CustomUserDetails implements UserDetails {
     public boolean isCredentialsNonExpired() {
         return true;
     }
-
 }
+

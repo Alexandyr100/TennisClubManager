@@ -1,13 +1,16 @@
 package tennis_club_manager;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -15,80 +18,57 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private final UserRepo userRepo;
-    private final TennisClubRepo tennisClubRepo;
+    private final TennisClubRepo clubRepo;
     private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
 
     @Override
+    @Transactional
     public User registerUser(UserRegistrationDto dto) {
-        String email = dto.getEmail().trim().toLowerCase();
+        String email = dto.getEmail().trim().toLowerCase(Locale.ROOT);
 
         if (userRepo.existsByEmail(email)) {
-            throw new RuntimeException("Email is already in use!");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
         }
 
-        TennisClub club = tennisClubRepo.findById(dto.getClubId())
-                .orElseThrow(() -> new RuntimeException("Tennis club not found with ID: " + dto.getClubId()));
+        TennisClub club = clubRepo.findById(dto.getClubId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Club not found"));
+
+        OffsetDateTime now = OffsetDateTime.now();
 
         User user = User.builder()
                 .firstName(dto.getFirstName().trim())
                 .lastName(dto.getLastName().trim())
                 .email(email)
-                .password(passwordEncoder.encode(dto.getPassword()))
-                .role(Role.ROLE_PLAYER)
+                .passwordHash(passwordEncoder.encode(dto.getPassword()))
+                .role(Role.player)
                 .club(club)
                 .eloRating(1000)
-                .isApproved(false)
+                .privacyConsentAt(now)
+                .createdAt(now)
                 .build();
 
         return userRepo.save(user);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<User> getUsersByClub(UUID clubId) {
         return userRepo.findByClubId(clubId);
     }
 
     @Override
-    public void updateUserRole(UUID adminId, UUID targetUserId, Role newRole, Boolean isApproved) {
-        User admin = userRepo.findById(adminId)
-                .orElseThrow(() -> new RuntimeException("Admin not found"));
-
-        User targetUser = userRepo.findById(targetUserId)
-                .orElseThrow(() -> new RuntimeException("Target user not found"));
-
-        if (!admin.getClub().getId().equals(targetUser.getClub().getId())) {
-            throw new AccessDeniedException("Admins can only manage users within their own club.");
-        }
-
-        targetUser.setRole(newRole);
-        if (isApproved != null) {
-            targetUser.setIsApproved(isApproved);
-        }
-
-        userRepo.save(targetUser);
+    @Transactional(readOnly = true)
+    public User getUserInClub(UUID userId, UUID clubId) {
+        return userRepo.findByIdAndClubId(userId, clubId)
+                .orElseThrow(() -> new AccessDeniedException("User does not belong to your club"));
     }
 
     @Override
-    public User loginUser(UserLoginDto dto) {
-        String email = dto.getEmail().trim().toLowerCase();
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, dto.getPassword()));
-        return userRepo.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User email not found"));
-
-    }
-
-    public List<User> getClubUsers(UUID adminId) {
-        User admin = userRepo.findById(adminId)
-                .orElseThrow(() -> new RuntimeException("Admin not found with ID: " + adminId));
-
-        UUID clubId = admin.getClub().getId();
-        return userRepo.findByClubId(clubId);
-    }
-
-    @Override
-    public User getUserById(UUID userId) {
-        return userRepo.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found with ID: " + userId));
+    @Transactional
+    public User updateUserRole(UUID adminClubId, UUID targetUserId, Role newRole) {
+        User target = getUserInClub(targetUserId, adminClubId);
+        target.setRole(newRole);
+        return userRepo.save(target);
     }
 }
+

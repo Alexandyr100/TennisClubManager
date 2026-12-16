@@ -16,7 +16,6 @@ public class UserResponseDto {
     private Role role;
     private UUID clubId;
     private Integer eloRating;
-    private Boolean isApproved;
 
     public static UserResponseDto from(User user) {
         return new UserResponseDto(
@@ -26,8 +25,7 @@ public class UserResponseDto {
                 user.getEmail(),
                 user.getRole(),
                 user.getClub().getId(),
-                user.getEloRating(),
-                user.getIsApproved()
+                user.getEloRating()
         );
     }
 }

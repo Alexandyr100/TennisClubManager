@@ -1,9 +1,6 @@
 package tennis_club_manager;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 import lombok.Data;
 
 import java.util.UUID;
@@ -26,4 +23,8 @@ public class UserRegistrationDto {
 
     @NotNull(message = "Tennis club ID is mandatory")
     private UUID clubId;
+
+    @NotNull(message = "Privacy policy consent is mandatory")
+    @AssertTrue(message = "You must accept the privacy policy")
+    private Boolean privacyPolicyAccepted;
 }

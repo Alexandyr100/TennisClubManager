@@ -6,6 +6,5 @@ import lombok.Data;
 @Data
 public class UpdateRoleDto {
     @NotNull(message = "Role is mandatory")
-    private Role newRole;
-    private Boolean isApproved;
+    private Role role;
 }
