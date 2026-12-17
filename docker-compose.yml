@@ -29,6 +29,9 @@ services:
       DB_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-tennis_club_db}
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Tennis Club Platform}
+      BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-no-reply@tennisclub.local}
     ports:
       - "8080:8080"
     networks:
