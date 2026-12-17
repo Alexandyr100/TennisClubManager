@@ -1,113 +1,137 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard | Tennis Club</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="mainPage.css">
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="dashboard-page.css">
 </head>
+
 <body>
 
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link menu__link--active" href="dashboard.html" aria-current="page">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link" href="trainings.html">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link" href="profile.html">Profile</a>
-            </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">Good morning, Test</h1>
-                <p class="page-head__lead">Your week at the club</p>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+                <nav class="menu" aria-label="Main">
+                    <a class="menu__link menu__link--active" href="dashboard.html" aria-current="page">Dashboard</a>
+                    <a class="menu__link" href="matches.html">Matches</a>
+                    <a class="menu__link" href="ranking.html">Rankings</a>
+                    <a class="menu__link" href="trainings.html">Trainings</a>
+                    <a class="menu__link" href="reservations.html">My reservations</a>
+                    <a class="menu__link" href="profile.html">Profile</a>
+                </nav>
             </div>
-            <a class="btn btn--primary" href="trainings.html">Sign up for a training</a>
-        </header>
-        <section class="stats" aria-label="Summary">
-            <article class="stat">
-                <p class="stat__label">NEXT TRAINING</p>
-                <p class="stat__value">Sat 12 Dec, 18:00</p>
-                <p class="stat__text">Group training · Coach Sample</p>
-                <span class="badge badge--main">Main participant</span>
-            </article>
-            <article class="stat stat--clay">
-                <p class="stat__label">NEXT MATCH</p>
-                <p class="stat__value">Tue 15 Dec, 10:00</p>
-                <p class="stat__text">vs Maria Sample</p>
-                <span class="badge badge--main">Accepted</span>
-            </article>
-            <article class="stat">
-                <p class="stat__label">YOUR RATING</p>
-                <p class="stat__value stat__value--big">1016</p>
-                <p class="stat__text">Place in the club ranking: 3</p>
-            </article>
-            <article class="stat stat--clay">
-                <p class="stat__label">WAITING FOR YOU</p>
-                <p class="stat__value">1 match</p>
-                <p class="stat__text">The result is waiting for the club admin to confirm it.</p>
-                <span class="badge badge--reserve">Waiting for result</span>
-            </article>
-        </section>
-        <div class="panels">
-            <section class="panel" aria-labelledby="upcoming-title">
-                <h2 class="panel__title" id="upcoming-title">UPCOMING SIGN-UPS</h2>
-                <ul class="rows">
-                    <li class="rows__item">
-                        <span class="rows__when">Sat 12 Dec, 18:00</span>
-                        <span class="rows__what">Group training · Coach Sample</span>
-                        <span class="badge badge--main">Main participant</span>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">Mon 14 Dec, 18:00</span>
-                        <span class="rows__what">Individual session · Coach Sample</span>
-                        <span class="badge badge--main">Confirmed</span>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">Wed 16 Dec, 10:00</span>
-                        <span class="rows__what">Group training · Coach Sample</span>
-                        <span class="badge badge--main">Main participant</span>
-                    </li>
-                </ul>
+
+            <div class="sidebar__user">
+                <p class="sidebar__name" id="sidebar-name">Loading...</p>
+                <p class="sidebar__meta" id="sidebar-meta">Loading...</p>
+                <button class="sidebar__logout" id="logout-button" type="button">Log out</button>
+            </div>
+        </aside>
+
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title" id="welcome-message">Welcome back</h1>
+                    <p class="page-head__lead">Your week at the club</p>
+                </div>
+                <a class="btn btn--primary" href="trainings.html">Sign up for a training</a>
+            </header>
+
+            <section class="stats" aria-label="Summary">
+
+                <article class="stat">
+                    <p class="stat__label">NEXT TRAINING</p>
+                    <p class="stat__value" id="next-training-date">Sat 12 Dec, 18:00</p>
+                    <p class="stat__text" id="next-training-info">Group training · Coach Sample</p>
+                    <span class="badge badge--main">Main participant</span>
+                </article>
+
+                <article class="stat stat--clay">
+                    <p class="stat__label">NEXT MATCH</p>
+                    <p class="stat__value" id="next-match-date">Tue 15 Dec, 10:00</p>
+                    <p class="stat__text" id="next-match-info">vs Maria Sample</p>
+                    <span class="badge badge--main">Accepted</span>
+                </article>
+
+                <article class="stat">
+                    <p class="stat__label">YOUR RATING</p>
+                    <p class="stat__value stat__value--big" id="player-rating">1016</p>
+                    <p class="stat__text" id="player-rank">Place in the club ranking: 3</p>
+                </article>
+
+                <article class="stat stat--clay">
+                    <p class="stat__label">WAITING FOR YOU</p>
+                    <p class="stat__value" id="waiting-count">1 match</p>
+                    <p class="stat__text">The result is waiting for the club admin to confirm it.</p>
+                    <span class="badge badge--reserve">Waiting for result</span>
+                </article>
+
             </section>
-            <section class="panel" aria-labelledby="recent-title">
-                <h2 class="panel__title" id="recent-title">RECENT MATCHES</h2>
-                <ul class="rows">
-                    <li class="rows__item">
-                        <span class="rows__when">01/12/2026</span>
-                        <span class="rows__what">vs Alex Sample</span>
-                        <span class="badge badge--main">Confirmed</span>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">24/11/2026</span>
-                        <span class="rows__what">vs Maria Sample</span>
-                        <span class="badge badge--main">Confirmed</span>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">17/11/2026</span>
-                        <span class="rows__what">vs Ivan Sample</span>
-                        <span class="badge badge--cancelled">Cancelled</span>
-                    </li>
-                </ul>
-            </section>
-        </div>
-    </main>
-</div>
+
+            <div class="panels">
+
+                <section class="panel" aria-labelledby="upcoming-title">
+                    <h2 class="panel__title" id="upcoming-title">UPCOMING SIGN-UPS</h2>
+
+                    <ul class="rows" id="upcoming-list">
+                        <li class="rows__item">
+                            <span class="rows__when">Sat 12 Dec, 18:00</span>
+                            <span class="rows__what">Group training · Coach Sample</span>
+                            <span class="badge badge--main">Main participant</span>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">Mon 14 Dec, 18:00</span>
+                            <span class="rows__what">Individual session · Coach Sample</span>
+                            <span class="badge badge--main">Confirmed</span>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">Wed 16 Dec, 10:00</span>
+                            <span class="rows__what">Group training · Coach Sample</span>
+                            <span class="badge badge--main">Main participant</span>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="panel" aria-labelledby="recent-title">
+                    <h2 class="panel__title" id="recent-title">RECENT MATCHES</h2>
+
+                    <ul class="rows" id="recent-matches-list">
+                        <li class="rows__item">
+                            <span class="rows__when">01/12/2026</span>
+                            <span class="rows__what">vs Alex Sample</span>
+                            <span class="badge badge--main">Confirmed</span>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">24/11/2026</span>
+                            <span class="rows__what">vs Maria Sample</span>
+                            <span class="badge badge--main">Confirmed</span>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">17/11/2026</span>
+                            <span class="rows__what">vs Ivan Sample</span>
+                            <span class="badge badge--cancelled">Cancelled</span>
+                        </li>
+                    </ul>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+
 </body>
 </html>
