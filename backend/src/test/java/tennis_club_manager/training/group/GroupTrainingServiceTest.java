@@ -19,9 +19,9 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.Set;
 
+import tennis_club_manager.training.TrainingActorLock;
 import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
 import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
-import tennis_club_manager.training.TrainingActorLock;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
@@ -1468,14 +1468,14 @@ class GroupTrainingServiceTest {
                 clubId
         )).thenReturn(Optional.of(conflictingTraining));
 
+
         when(enrollmentRepository
                 .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
                         trainingId,
                         GroupEnrollment.EnrollmentStatus.reserve
-                )).thenReturn(
-                List.of(firstReserve, secondReserve),
-                List.of(firstReserve)
-        );
+                ))
+                .thenReturn(List.of(firstReserve, secondReserve))
+                .thenReturn(List.of(firstReserve));
 
         service.cancelEnrollment(
                 clubId,

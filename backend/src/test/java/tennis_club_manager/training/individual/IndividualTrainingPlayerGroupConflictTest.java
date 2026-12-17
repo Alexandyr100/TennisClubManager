@@ -248,6 +248,23 @@ class IndividualTrainingPlayerGroupConflictTest {
         );
 
         verifyNoInteractions(groupTrainingRepository);
+
+        var lockOrder = inOrder(
+                trainingActorLock,
+                slotRepository
+        );
+
+        lockOrder.verify(trainingActorLock)
+                .lockClub(clubId);
+
+        lockOrder.verify(trainingActorLock)
+                .lockPlayer(playerId);
+
+        lockOrder.verify(slotRepository)
+                .findByIdAndClubIdForUpdate(
+                        slotId,
+                        clubId
+                );
     }
 
     @Test

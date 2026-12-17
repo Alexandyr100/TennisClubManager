@@ -320,15 +320,14 @@ class GroupTrainingPlayerIndividualConflictTest {
                 ))
                 .thenReturn(Optional.of(firstReserve));
 
+
         when(enrollmentRepository
                 .findByGroupTrainingIdAndStatusOrderByQueuePositionAsc(
                         trainingId,
                         GroupEnrollment.EnrollmentStatus.reserve
                 ))
-                .thenReturn(
-                        List.of(firstReserve, secondReserve),
-                        List.of(firstReserve)
-                );
+                .thenReturn(List.of(firstReserve, secondReserve))
+                .thenReturn(List.of(firstReserve));
 
         when(individualReservationRepository.findByPlayerIdAndStatus(
                 firstReserveId,
