@@ -148,6 +148,7 @@ public class IndividualTrainingService {
         Objects.requireNonNull(slotId);
         Objects.requireNonNull(playerId);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockPlayer(playerId);
 
         IndividualTrainingSlot slot = slotRepository
@@ -255,6 +256,7 @@ public class IndividualTrainingService {
         Objects.requireNonNull(slotId);
         Objects.requireNonNull(playerId);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockPlayer(playerId);
 
         IndividualTrainingSlot slot = slotRepository
@@ -370,6 +372,7 @@ public class IndividualTrainingService {
         Objects.requireNonNull(coachId);
         Objects.requireNonNull(slotId);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockCoach(coachId);
 
         IndividualTrainingSlot slot = slotRepository

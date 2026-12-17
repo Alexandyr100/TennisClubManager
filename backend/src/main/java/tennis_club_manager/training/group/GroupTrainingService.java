@@ -309,6 +309,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(endTime);
         Objects.requireNonNull(level);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockCoach(coachId);
 
         GroupTraining training = new GroupTraining(
@@ -379,6 +380,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(clubId);
         Objects.requireNonNull(trainingId);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockClub(clubId);
 
         GroupTraining training = trainingRepository
