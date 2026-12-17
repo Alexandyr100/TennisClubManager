@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin login | Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <div class="auth">
+
+        <aside class="auth__brand">
+            <a class="logo" href="mainPage.html">[CLUB NAME]</a>
+
+            <div class="auth__brand-center">
+                <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Top-down tennis court illustration">
+                    <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14"/>
+                    <g class="court__lines">
+                        <rect x="30" y="30" width="240" height="340"/>
+                        <rect x="60" y="30" width="180" height="340"/>
+                        <line x1="60" y1="110" x2="240" y2="110"/>
+                        <line x1="60" y1="290" x2="240" y2="290"/>
+                        <line x1="150" y1="110" x2="150" y2="290"/>
+                    </g>
+                    <line class="court__net" x1="20" y1="200" x2="280" y2="200"/>
+                    <circle class="court__ball" cx="205" cy="150" r="14"/>
+                </svg>
+                <p class="auth__tagline">Club admin</p>
+            </div>
+
+            <p class="auth__note">Trainings, matches and rankings in one place.</p>
+        </aside>
+
+        <main class="auth__panel">
+            <form class="form" id="admin-login-form" novalidate>
+                <div>
+                    <p class="form__tag">RESTRICTED AREA</p>
+                    <h1 class="form__title">Admin sign in</h1>
+                    <p class="form__lead">Only for club admins.</p>
+                </div>
+
+                <p class="form__error" id="admin-login-error" role="alert" hidden></p>
+
+                <div class="field">
+                    <label class="field__label" for="email">Email</label>
+                    <input class="field__input" id="email" name="email" type="email"
+                           placeholder="you@example.com" autocomplete="email" required>
+                </div>
+
+                <div class="field">
+                    <label class="field__label" for="password">Password</label>
+                    <input class="field__input" id="password" name="password" type="password"
+                           placeholder="Your password" autocomplete="current-password" required>
+                </div>
+
+                <button class="btn btn--primary btn--block" type="submit">Log in</button>
+
+                <p class="form__alt">Not an admin? <a class="form__link" href="mainPage.html">Back to home</a></p>
+            </form>
+        </main>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ranking | Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="ranking.css">
+</head>
+
+<body>
+
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+                <nav class="menu" aria-label="Main">
+                    <a class="menu__link" href="dashboard.html">Dashboard</a>
+                    <a class="menu__link" href="matches.html">Matches</a>
+                    <a class="menu__link menu__link--active" href="ranking.html" aria-current="page">Rankings</a>
+                    <a class="menu__link" href="trainings.html">Trainings</a>
+                    <a class="menu__link" href="reservations.html">My reservations</a>
+                    <a class="menu__link" href="profile.html">Profile</a>
+                </nav>
+            </div>
+            <div class="sidebar__user">
+                <p class="sidebar__name">Test Player</p>
+                <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
+                <button class="sidebar__logout" type="button">Log out</button>
+            </div>
+        </aside>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Club ranking</h1>
+                    <p class="page-head__lead">Sorted by rating. It updates after every confirmed match.</p>
+                </div>
+            </header>
+            <div class="table-wrap">
+                <table class="table">
+                    <caption class="sr-only">Club ranking</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Place</th>
+                            <th scope="col">Player</th>
+                            <th scope="col">Rating</th>
+                            <th scope="col">Wins</th>
+                            <th scope="col">Losses</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body">
+                        <tr>
+                            <td colspan="5">Loading rankings...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/ranking.js"></script>
+</body>
+
+</html>
