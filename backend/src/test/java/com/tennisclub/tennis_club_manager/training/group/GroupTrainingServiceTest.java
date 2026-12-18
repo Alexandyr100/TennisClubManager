@@ -20,8 +20,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
@@ -33,13 +33,13 @@ class GroupTrainingServiceTest {
     private GroupEnrollmentRepository enrollmentRepository;
 
     @Mock
-    private IndividualTrainingSlotRepository individualSlotRepository;
-
-    @Mock
-    private IndividualTrainingReservationRepository individualReservationRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
     @Mock
     private TrainingActorLock trainingActorLock;
+
+    @Mock
+    private TrainingNotifier trainingNotifier;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -48,7 +48,6 @@ class GroupTrainingServiceTest {
     private final UUID trainingId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
 
-    // Създава валидна бъдеща тренировка
     private GroupTraining createFutureTraining() {
         return new GroupTraining(
                 clubId,
@@ -1240,7 +1239,6 @@ class GroupTrainingServiceTest {
 
         mockTraining(training);
 
-        // All four main places are occupied
         when(enrollmentRepository.countByGroupTrainingIdAndStatus(
                 trainingId,
                 GroupEnrollment.EnrollmentStatus.main
@@ -1265,7 +1263,6 @@ class GroupTrainingServiceTest {
 
         assertEquals(1, result.getQueuePosition());
 
-        // Conflict checks are only required for MAIN
         verify(enrollmentRepository, never())
                 .findByPlayerIdAndStatus(
                         playerId,
@@ -1422,7 +1419,6 @@ class GroupTrainingServiceTest {
                 2
         );
 
-        // First reserve has another main training
         GroupEnrollment conflictingEnrollment =
                 new GroupEnrollment(
                         otherTrainingId,

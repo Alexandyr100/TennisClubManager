@@ -3,6 +3,7 @@ package com.tennisclub.tennis_club_manager.training.group;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Map;
 import java.util.UUID;
 
 public record GroupTrainingResponse(
@@ -14,12 +15,20 @@ public record GroupTrainingResponse(
         LocalTime startTime,
         LocalTime endTime,
         String level,
-        GroupTraining.TrainingStatus status
+        GroupTraining.TrainingStatus status,
+        String coachName
 
 ) {
 
     public static GroupTrainingResponse from(
             GroupTraining training
+    ) {
+        return from(training, Map.of());
+    }
+
+    public static GroupTrainingResponse from(
+            GroupTraining training,
+            Map<UUID, String> names
     ) {
         return new GroupTrainingResponse(
                 training.getId(),
@@ -29,7 +38,8 @@ public record GroupTrainingResponse(
                 training.getStartTime(),
                 training.getEndTime(),
                 training.getLevel(),
-                training.getStatus()
+                training.getStatus(),
+                training.getCoachId() != null ? names.get(training.getCoachId()) : null
         );
     }
 }

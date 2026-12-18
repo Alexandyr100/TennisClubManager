@@ -1148,7 +1148,8 @@ class GroupTrainingControllerTest {
                         trainingId,
                         UUID.randomUUID(),
                         GroupEnrollment.EnrollmentStatus.main,
-                        null
+                        null,
+                        "Петър Иванов"
                 );
 
         GroupEnrollmentResponse reserve =
@@ -1157,7 +1158,8 @@ class GroupTrainingControllerTest {
                         trainingId,
                         UUID.randomUUID(),
                         GroupEnrollment.EnrollmentStatus.reserve,
-                        1
+                        1,
+                        "Мария Тодорова"
                 );
 
         GroupTrainingParticipantsResponse expected =

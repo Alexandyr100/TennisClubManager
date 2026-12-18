@@ -12,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.tennisclub.tennis_club_manager.training.TrainingPrincipal;
 
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
@@ -50,7 +51,7 @@ public class GroupTrainingController {
 
             return ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(GroupTrainingResponse.from(training));
+                    .body(toResponse(training));
 
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(
@@ -251,7 +252,7 @@ public class GroupTrainingController {
                     );
 
             return ResponseEntity.ok(
-                    GroupTrainingResponse.from(training)
+                    toResponse(training)
             );
 
         } catch (GroupTrainingNotFoundException exception) {
@@ -291,7 +292,7 @@ public class GroupTrainingController {
                     );
 
             return ResponseEntity.ok(
-                    GroupTrainingResponse.from(training)
+                    toResponse(training)
             );
 
         } catch (GroupTrainingNotFoundException exception) {
@@ -336,12 +337,31 @@ public class GroupTrainingController {
                         date
                 );
 
+        Map<UUID, String> names = trainingService.personNames(
+                clubId,
+                trainings.stream()
+                        .map(GroupTraining::getCoachId)
+                        .toList()
+        );
+
         List<GroupTrainingResponse> response =
                 trainings.stream()
-                        .map(GroupTrainingResponse::from)
+                        .map(training -> GroupTrainingResponse.from(training, names))
                         .toList();
 
         return ResponseEntity.ok(response);
+    }
+
+    private GroupTrainingResponse toResponse(
+            GroupTraining training
+    ) {
+        return GroupTrainingResponse.from(
+                training,
+                trainingService.personNames(
+                        training.getClubId(),
+                        List.of(training.getCoachId())
+                )
+        );
     }
 
     private UUID requireAuthenticatedClubId(
