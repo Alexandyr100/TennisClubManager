@@ -44,6 +44,8 @@ class DatabaseNotificationServiceTest {
         assertEquals(NotificationStatus.pending, saved.getStatus());
         assertEquals(0, saved.getRetryCount());
         assertEquals("2026-12-20", saved.getPayload().get("scheduledDate"));
+        assertEquals(NotificationEventType.MATCH_ACCEPTED, saved.getPayload().get("eventType"));
+        assertEquals(clubId.toString(), saved.getPayload().get("clubId"));
         assertFalse(saved.getPayload().containsKey("password"));
         assertFalse(saved.getPayload().containsKey("resetToken"));
     }

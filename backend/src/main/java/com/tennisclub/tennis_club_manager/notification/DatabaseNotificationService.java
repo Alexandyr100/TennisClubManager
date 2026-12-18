@@ -33,6 +33,8 @@ public class DatabaseNotificationService implements NotificationPublisher, Match
         }
 
         Map<String, Object> sanitizedPayload = sanitize(templateData);
+        sanitizedPayload.put("eventType", eventType.trim());
+        sanitizedPayload.put("clubId", clubId.toString());
         EmailNotification notification = new EmailNotification(
                 clubId,
                 recipientUserId,
