@@ -386,7 +386,8 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
     }
 
     private ConcurrentRunResult runConcurrently(List<Callable<?>> tasks) throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(tasks.size());
+        ExecutorService executor = Executors.
+                newFixedThreadPool(tasks.size());
         CountDownLatch readyLatch = new CountDownLatch(tasks.size());
         CountDownLatch startLatch = new CountDownLatch(1);
         CountDownLatch doneLatch = new CountDownLatch(tasks.size());
