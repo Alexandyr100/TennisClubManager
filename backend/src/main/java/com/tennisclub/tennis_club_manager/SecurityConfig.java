@@ -50,7 +50,7 @@ public class SecurityConfig {
                 .addFilterAfter(new SessionUserRefreshFilter(userDetailsService), SecurityContextHolderFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/", "/index.html", "/auth.html", "/profile.html", "/css/**", "/js/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/*.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/clubs").permitAll()
                         .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
