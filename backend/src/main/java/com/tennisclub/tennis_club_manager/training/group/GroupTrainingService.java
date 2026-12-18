@@ -7,28 +7,31 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
 import java.util.List;
 
 import com.tennisclub.tennis_club_manager.training.TrainingTimeConflictPolicy;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
-
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservation;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
 @Service
 public class GroupTrainingService {
 
     private final GroupTrainingRepository trainingRepository;
     private final GroupEnrollmentRepository enrollmentRepository;
-    private final IndividualTrainingSlotRepository individualSlotRepository;
-    private final IndividualTrainingReservationRepository individualReservationRepository;
+    private final IndividualTrainingRepository individualTrainingRepository;
     private final TrainingActorLock trainingActorLock;
+    private final TrainingNotifier trainingNotifier;
 
     private static final Set<GroupEnrollment.EnrollmentStatus>
             ACTIVE_STATUSES = Set.of(
@@ -39,15 +42,15 @@ public class GroupTrainingService {
     public GroupTrainingService(
             GroupTrainingRepository trainingRepository,
             GroupEnrollmentRepository enrollmentRepository,
-            IndividualTrainingSlotRepository individualSlotRepository,
-            IndividualTrainingReservationRepository individualReservationRepository,
-            TrainingActorLock trainingActorLock
+            IndividualTrainingRepository individualTrainingRepository,
+            TrainingActorLock trainingActorLock,
+            TrainingNotifier trainingNotifier
     ) {
         this.trainingRepository = trainingRepository;
         this.enrollmentRepository = enrollmentRepository;
-        this.individualSlotRepository = individualSlotRepository;
-        this.individualReservationRepository = individualReservationRepository;
+        this.individualTrainingRepository = individualTrainingRepository;
         this.trainingActorLock = trainingActorLock;
+        this.trainingNotifier = trainingNotifier;
     }
 
     @Transactional
@@ -171,7 +174,11 @@ public class GroupTrainingService {
                 );
         }
 
-        return enrollmentRepository.save(enrollment);
+        GroupEnrollment saved = enrollmentRepository.save(enrollment);
+
+        trainingNotifier.groupEnrolled(training, enrollment);
+
+        return saved;
 
     }
 
@@ -212,6 +219,7 @@ public class GroupTrainingService {
         enrollment.cancel();
         enrollmentRepository.saveAndFlush(enrollment);
 
+        UUID promotedPlayerId = null;
 
         if (wasMain) {
 
@@ -264,11 +272,19 @@ public class GroupTrainingService {
                     enrollmentRepository.saveAndFlush(
                             candidate
                     );
+
+                    promotedPlayerId = candidate.getPlayerId();
                 }
             }
         }
 
         reorderReserves(trainingId);
+
+        trainingNotifier.groupEnrollmentCancelled(training, playerId);
+
+        if (promotedPlayerId != null) {
+            trainingNotifier.reservePromoted(training, promotedPlayerId);
+        }
 
         return enrollment;
     }
@@ -395,7 +411,11 @@ public class GroupTrainingService {
 
         training.cancel();
 
-        return trainingRepository.save(training);
+        GroupTraining saved = trainingRepository.save(training);
+
+        trainingNotifier.groupTrainingCancelled(training);
+
+        return saved;
     }
 
 
@@ -528,6 +548,12 @@ public class GroupTrainingService {
             );
         }
 
+        UUID previousCoachId = training.getCoachId();
+
+        boolean detailsChanged = scheduleChanged
+                || !Objects.equals(previousCoachId, coachId)
+                || !Objects.equals(training.getLevel(), level);
+
         training.updateDetails(
                 coachId,
                 scheduledDate,
@@ -537,7 +563,16 @@ public class GroupTrainingService {
         );
 
 
-        return trainingRepository.save(training);
+        GroupTraining saved = trainingRepository.save(training);
+
+        if (detailsChanged) {
+            trainingNotifier.groupTrainingUpdated(
+                    training,
+                    previousCoachId
+            );
+        }
+
+        return saved;
     }
 
 
@@ -599,14 +634,21 @@ public class GroupTrainingService {
                 4 - reserves.size()
         );
 
+        Map<UUID, String> names = personNames(
+                clubId,
+                Stream.concat(mainPlayers.stream(), reserves.stream())
+                        .map(GroupEnrollment::getPlayerId)
+                        .toList()
+        );
+
         List<GroupEnrollmentResponse> mainResponses =
                 mainPlayers.stream()
-                        .map(GroupEnrollmentResponse::from)
+                        .map(enrollment -> GroupEnrollmentResponse.from(enrollment, names))
                         .toList();
 
         List<GroupEnrollmentResponse> reserveResponses =
                 reserves.stream()
-                        .map(GroupEnrollmentResponse::from)
+                        .map(enrollment -> GroupEnrollmentResponse.from(enrollment, names))
                         .toList();
 
         return new GroupTrainingParticipantsResponse(
@@ -693,19 +735,19 @@ public class GroupTrainingService {
             LocalTime endTime
     ) {
 
-        List<IndividualTrainingSlot> individualSlots =
-                individualSlotRepository
+        List<IndividualTraining> individualSlots =
+                individualTrainingRepository
                         .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
                                 clubId,
                                 coachId,
                                 scheduledDate,
                                 List.of(
-                                        IndividualTrainingSlot.SlotStatus.available,
-                                        IndividualTrainingSlot.SlotStatus.booked
+                                        IndividualTraining.TrainingStatus.available,
+                                        IndividualTraining.TrainingStatus.booked
                                 )
                         );
 
-        for (IndividualTrainingSlot slot : individualSlots) {
+        for (IndividualTraining slot : individualSlots) {
 
             boolean overlaps =
                     startTime.isBefore(slot.getEndTime())
@@ -725,32 +767,16 @@ public class GroupTrainingService {
             GroupTraining newTraining
     ) {
 
-        List<IndividualTrainingReservation> reservations =
-                individualReservationRepository
-                        .findByPlayerIdAndStatus(
+        List<IndividualTraining> bookedSlots =
+                individualTrainingRepository
+                        .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                                clubId,
                                 playerId,
-                                IndividualTrainingReservation.ReservationStatus.booked
+                                newTraining.getScheduledDate(),
+                                IndividualTraining.TrainingStatus.booked
                         );
 
-        for (IndividualTrainingReservation reservation : reservations) {
-
-            IndividualTrainingSlot slot =
-                    individualSlotRepository
-                            .findById(reservation.getSlotId())
-                            .orElse(null);
-
-            if (slot == null) {
-                continue;
-            }
-
-            if (!slot.getClubId().equals(clubId)) {
-                continue;
-            }
-
-            if (slot.getStatus()
-                    != IndividualTrainingSlot.SlotStatus.booked) {
-                continue;
-            }
+        for (IndividualTraining slot : bookedSlots) {
 
             boolean overlaps =
                     TrainingTimeConflictPolicy.overlaps(
@@ -812,7 +838,6 @@ public class GroupTrainingService {
 
             for (GroupEnrollment other : otherEnrollments) {
 
-                // Ignore the training currently being edited
                 if (trainingId.equals(other.getGroupTrainingId())) {
                     continue;
                 }
@@ -846,25 +871,16 @@ public class GroupTrainingService {
                 }
             }
 
-            List<IndividualTrainingReservation> reservations =
-                    individualReservationRepository.findByPlayerIdAndStatus(
-                            playerId,
-                            IndividualTrainingReservation.ReservationStatus.booked
-                    );
+            List<IndividualTraining> bookedSlots =
+                    individualTrainingRepository
+                            .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                                    clubId,
+                                    playerId,
+                                    scheduledDate,
+                                    IndividualTraining.TrainingStatus.booked
+                            );
 
-            for (IndividualTrainingReservation reservation : reservations) {
-
-                IndividualTrainingSlot slot =
-                        individualSlotRepository.findById(
-                                reservation.getSlotId()
-                        ).orElse(null);
-
-                if (slot == null
-                        || !clubId.equals(slot.getClubId())
-                        || slot.getStatus()
-                        != IndividualTrainingSlot.SlotStatus.booked) {
-                    continue;
-                }
+            for (IndividualTraining slot : bookedSlots) {
 
                 boolean overlaps =
                         TrainingTimeConflictPolicy.overlaps(
@@ -883,5 +899,30 @@ public class GroupTrainingService {
                 }
             }
         }
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, String> personNames(
+            UUID clubId,
+            Collection<UUID> userIds
+    ) {
+        Map<UUID, String> names = new HashMap<>();
+        Set<UUID> ids = new HashSet<>();
+        for (UUID userId : userIds) {
+            if (userId != null) {
+                ids.add(userId);
+            }
+        }
+        if (ids.isEmpty()) {
+            return names;
+        }
+        List<Object[]> rows = trainingRepository.findPersonNames(clubId, ids);
+        if (rows == null) {
+            return names;
+        }
+        for (Object[] row : rows) {
+            names.put(UUID.fromString(row[0].toString()), row[1].toString());
+        }
+        return names;
     }
 }

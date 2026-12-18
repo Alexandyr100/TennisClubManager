@@ -7,9 +7,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -22,10 +21,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingIndividualConflictTest {
+
+    private static final List<IndividualTraining.TrainingStatus>
+            ACTIVE = List.of(
+            IndividualTraining.TrainingStatus.available,
+            IndividualTraining.TrainingStatus.booked
+    );
 
     @Mock
     private GroupTrainingRepository trainingRepository;
@@ -34,44 +40,53 @@ class GroupTrainingIndividualConflictTest {
     private GroupEnrollmentRepository enrollmentRepository;
 
     @Mock
-    private IndividualTrainingSlotRepository individualSlotRepository;
-
-    @Mock
-    private IndividualTrainingReservationRepository individualReservationRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
     @Mock
     private TrainingActorLock trainingActorLock;
 
+    @Mock
+    private TrainingNotifier trainingNotifier;
+
     @InjectMocks
     private GroupTrainingService service;
 
-    @Test
-    void shouldRejectGroupTrainingOverlappingIndividualSlot() {
+    private final UUID clubId = UUID.randomUUID();
+    private final UUID coachId = UUID.randomUUID();
+    private final LocalDate date = LocalDate.now().plusDays(30);
 
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        LocalDate date = LocalDate.now().plusDays(30);
+    private IndividualTraining individualSlot(
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        return new IndividualTraining(
+                clubId,
+                coachId,
+                date,
+                startTime,
+                endTime
+        );
+    }
 
-        IndividualTrainingSlot slot =
-                mock(IndividualTrainingSlot.class);
-
-        when(slot.getStartTime())
-                .thenReturn(LocalTime.of(10, 0));
-
-        when(slot.getEndTime())
-                .thenReturn(LocalTime.of(11, 30));
-
-        when(individualSlotRepository
+    private void coachHasIndividualTrainings(
+            IndividualTraining... trainings
+    ) {
+        when(individualTrainingRepository
                 .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
                         clubId,
                         coachId,
                         date,
-                        List.of(
-                                IndividualTrainingSlot.SlotStatus.available,
-                                IndividualTrainingSlot.SlotStatus.booked
-                        )
+                        ACTIVE
                 ))
-                .thenReturn(List.of(slot));
+                .thenReturn(List.of(trainings));
+    }
+
+    @Test
+    void shouldRejectGroupTrainingOverlappingAvailableIndividualSlot() {
+
+        coachHasIndividualTrainings(
+                individualSlot(LocalTime.of(10, 0), LocalTime.of(11, 30))
+        );
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -95,29 +110,36 @@ class GroupTrainingIndividualConflictTest {
     }
 
     @Test
-    void shouldAllowGroupTrainingAfterIndividualSlot() {
+    void shouldRejectGroupTrainingOverlappingBookedIndividualSlot() {
 
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        LocalDate date = LocalDate.now().plusDays(30);
+        IndividualTraining booked =
+                individualSlot(LocalTime.of(10, 0), LocalTime.of(11, 30));
+        booked.book(UUID.randomUUID());
 
-        IndividualTrainingSlot slot =
-                mock(IndividualTrainingSlot.class);
+        coachHasIndividualTrainings(booked);
 
-        when(slot.getEndTime())
-                .thenReturn(LocalTime.of(11, 30));
-
-        when(individualSlotRepository
-                .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.createGroupTraining(
                         clubId,
                         coachId,
                         date,
-                        List.of(
-                                IndividualTrainingSlot.SlotStatus.available,
-                                IndividualTrainingSlot.SlotStatus.booked
-                        )
-                ))
-                .thenReturn(List.of(slot));
+                        LocalTime.of(11, 0),
+                        LocalTime.of(12, 0),
+                        "BEGINNER"
+                )
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldAllowGroupTrainingAfterIndividualSlot() {
+
+        coachHasIndividualTrainings(
+                individualSlot(LocalTime.of(10, 0), LocalTime.of(11, 30))
+        );
 
         when(trainingRepository.save(any(GroupTraining.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -140,11 +162,7 @@ class GroupTrainingIndividualConflictTest {
     @Test
     void shouldRejectUpdatingGroupTrainingToOverlappingTime() {
 
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
         UUID trainingId = UUID.randomUUID();
-
-        LocalDate date = LocalDate.now().plusDays(30);
 
         GroupTraining training =
                 mock(GroupTraining.class);
@@ -157,26 +175,9 @@ class GroupTrainingIndividualConflictTest {
                 clubId
         )).thenReturn(Optional.of(training));
 
-        IndividualTrainingSlot slot =
-                mock(IndividualTrainingSlot.class);
-
-        when(slot.getStartTime())
-                .thenReturn(LocalTime.of(10, 0));
-
-        when(slot.getEndTime())
-                .thenReturn(LocalTime.of(12, 0));
-
-        when(individualSlotRepository
-                .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
-                        clubId,
-                        coachId,
-                        date,
-                        List.of(
-                                IndividualTrainingSlot.SlotStatus.available,
-                                IndividualTrainingSlot.SlotStatus.booked
-                        )
-                ))
-                .thenReturn(List.of(slot));
+        coachHasIndividualTrainings(
+                individualSlot(LocalTime.of(10, 0), LocalTime.of(12, 0))
+        );
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,

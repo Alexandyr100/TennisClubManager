@@ -133,12 +133,10 @@ class UserProfileIntegrationTest extends AbstractPostgresIntegrationTest {
 
         slot = UUID.randomUUID();
         jdbcTemplate.update("""
-                INSERT INTO individual_training_slots
-                    (id, club_id, coach_id, scheduled_date, start_time, end_time, status)
-                VALUES (?, ?, ?, ?, '10:00', '11:00', 'booked')
-                """, slot, clubA, coach.id(), future);
-        jdbcTemplate.update("INSERT INTO individual_training_reservations (slot_id, player_id) VALUES (?, ?)",
-                slot, me.id());
+                INSERT INTO individual_trainings
+                    (id, club_id, coach_id, player_id, scheduled_date, start_time, end_time, status)
+                VALUES (?, ?, ?, ?, ?, '10:00', '11:00', CAST('booked' AS individual_training_status))
+                """, slot, clubA, coach.id(), me.id(), future);
     }
 
     private void addMatch(Account creator, Account opponent, LocalDate date, String level, String status) {

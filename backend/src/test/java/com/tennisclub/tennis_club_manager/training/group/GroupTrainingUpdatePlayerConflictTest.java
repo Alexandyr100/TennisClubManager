@@ -8,10 +8,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservation;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -25,6 +23,7 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingUpdatePlayerConflictTest {
@@ -36,13 +35,13 @@ class GroupTrainingUpdatePlayerConflictTest {
     private GroupEnrollmentRepository enrollmentRepository;
 
     @Mock
-    private IndividualTrainingSlotRepository individualSlotRepository;
-
-    @Mock
-    private IndividualTrainingReservationRepository individualReservationRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
     @Mock
     private TrainingActorLock trainingActorLock;
+
+    @Mock
+    private TrainingNotifier trainingNotifier;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -65,7 +64,6 @@ class GroupTrainingUpdatePlayerConflictTest {
 
         futureDate = LocalDate.now().plusDays(30);
 
-        // Original training: 09:00 - 10:00
         training = new GroupTraining(
                 clubId,
                 coachId,
@@ -142,7 +140,6 @@ class GroupTrainingUpdatePlayerConflictTest {
                 exception.getMessage()
         );
 
-        // Original time must remain unchanged
         assertEquals(
                 LocalTime.of(9, 0),
                 training.getStartTime()
@@ -155,8 +152,6 @@ class GroupTrainingUpdatePlayerConflictTest {
     @Test
     void shouldRejectUpdateWhenPlayerHasOverlappingIndividualTraining() {
 
-        UUID slotId = UUID.randomUUID();
-
         GroupEnrollment mainEnrollment = new GroupEnrollment(
                 trainingId,
                 playerId,
@@ -164,7 +159,7 @@ class GroupTrainingUpdatePlayerConflictTest {
                 null
         );
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+        IndividualTraining slot = new IndividualTraining(
                 clubId,
                 UUID.randomUUID(),
                 futureDate,
@@ -172,26 +167,20 @@ class GroupTrainingUpdatePlayerConflictTest {
                 LocalTime.of(12, 0)
         );
 
-        slot.book();
-
-        IndividualTrainingReservation reservation =
-                new IndividualTrainingReservation(
-                        slotId,
-                        playerId
-                );
+        slot.book(playerId);
 
         when(enrollmentRepository.findByGroupTrainingIdAndStatusIn(
                 trainingId,
                 Set.of(GroupEnrollment.EnrollmentStatus.main)
         )).thenReturn(List.of(mainEnrollment));
 
-        when(individualReservationRepository.findByPlayerIdAndStatus(
-                playerId,
-                IndividualTrainingReservation.ReservationStatus.booked
-        )).thenReturn(List.of(reservation));
-
-        when(individualSlotRepository.findById(slotId))
-                .thenReturn(Optional.of(slot));
+        when(individualTrainingRepository
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        clubId,
+                        playerId,
+                        futureDate,
+                        IndividualTraining.TrainingStatus.booked
+                )).thenReturn(List.of(slot));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -299,7 +288,13 @@ class GroupTrainingUpdatePlayerConflictTest {
 
         verifyNoInteractions(enrollmentRepository);
 
-        verifyNoInteractions(individualReservationRepository);
+        verify(individualTrainingRepository, never())
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        any(),
+                        any(),
+                        any(),
+                        any()
+                );
 
         verify(trainingRepository).save(training);
     }

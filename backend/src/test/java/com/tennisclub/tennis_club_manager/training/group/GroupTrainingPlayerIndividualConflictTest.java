@@ -7,10 +7,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservation;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -23,6 +21,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingPlayerIndividualConflictTest {
@@ -34,13 +33,13 @@ class GroupTrainingPlayerIndividualConflictTest {
     private GroupEnrollmentRepository enrollmentRepository;
 
     @Mock
-    private IndividualTrainingSlotRepository individualSlotRepository;
-
-    @Mock
-    private IndividualTrainingReservationRepository individualReservationRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
     @Mock
     private TrainingActorLock trainingActorLock;
+
+    @Mock
+    private TrainingNotifier trainingNotifier;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -52,7 +51,6 @@ class GroupTrainingPlayerIndividualConflictTest {
         UUID coachId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();
         UUID trainingId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
 
         LocalDate date = LocalDate.now().plusDays(30);
 
@@ -65,7 +63,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 "BEGINNER"
         );
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+        IndividualTraining slot = new IndividualTraining(
                 clubId,
                 coachId,
                 date,
@@ -73,22 +71,19 @@ class GroupTrainingPlayerIndividualConflictTest {
                 LocalTime.of(11, 0)
         );
 
-        slot.book();
-
-        IndividualTrainingReservation reservation =
-                new IndividualTrainingReservation(slotId, playerId);
+        slot.book(playerId);
 
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId, clubId
         )).thenReturn(Optional.of(training));
 
-        when(individualReservationRepository.findByPlayerIdAndStatus(
-                playerId,
-                IndividualTrainingReservation.ReservationStatus.booked
-        )).thenReturn(List.of(reservation));
-
-        when(individualSlotRepository.findById(slotId))
-                .thenReturn(Optional.of(slot));
+        when(individualTrainingRepository
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        clubId,
+                        playerId,
+                        date,
+                        IndividualTraining.TrainingStatus.booked
+                )).thenReturn(List.of(slot));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
@@ -115,7 +110,6 @@ class GroupTrainingPlayerIndividualConflictTest {
         UUID coachId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();
         UUID trainingId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
 
         LocalDate date = LocalDate.now().plusDays(30);
 
@@ -128,7 +122,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 "BEGINNER"
         );
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+        IndividualTraining slot = new IndividualTraining(
                 clubId,
                 coachId,
                 date,
@@ -136,22 +130,19 @@ class GroupTrainingPlayerIndividualConflictTest {
                 LocalTime.of(11, 0)
         );
 
-        slot.book();
-
-        IndividualTrainingReservation reservation =
-                new IndividualTrainingReservation(slotId, playerId);
+        slot.book(playerId);
 
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId, clubId
         )).thenReturn(Optional.of(training));
 
-        when(individualReservationRepository.findByPlayerIdAndStatus(
-                playerId,
-                IndividualTrainingReservation.ReservationStatus.booked
-        )).thenReturn(List.of(reservation));
-
-        when(individualSlotRepository.findById(slotId))
-                .thenReturn(Optional.of(slot));
+        when(individualTrainingRepository
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        clubId,
+                        playerId,
+                        date,
+                        IndividualTraining.TrainingStatus.booked
+                )).thenReturn(List.of(slot));
 
         when(enrollmentRepository.save(any(GroupEnrollment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
@@ -197,7 +188,6 @@ class GroupTrainingPlayerIndividualConflictTest {
                 trainingId, clubId
         )).thenReturn(Optional.of(training));
 
-        // All 4 main positions are occupied
         when(enrollmentRepository.countByGroupTrainingIdAndStatus(
                 trainingId,
                 GroupEnrollment.EnrollmentStatus.main
@@ -219,10 +209,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 result.getStatus()
         );
 
-        verifyNoInteractions(
-                individualReservationRepository,
-                individualSlotRepository
-        );
+        verifyNoInteractions(individualTrainingRepository);
 
         var lockOrder = inOrder(
                 trainingActorLock,
@@ -250,7 +237,6 @@ class GroupTrainingPlayerIndividualConflictTest {
         UUID leavingPlayerId = UUID.randomUUID();
         UUID firstReserveId = UUID.randomUUID();
         UUID secondReserveId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
 
         LocalDate date = LocalDate.now().plusDays(30);
 
@@ -284,7 +270,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 2
         );
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+        IndividualTraining slot = new IndividualTraining(
                 clubId,
                 coachId,
                 date,
@@ -292,13 +278,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 LocalTime.of(11, 0)
         );
 
-        slot.book();
-
-        IndividualTrainingReservation reservation =
-                new IndividualTrainingReservation(
-                        slotId,
-                        firstReserveId
-                );
+        slot.book(firstReserveId);
 
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId,
@@ -329,13 +309,13 @@ class GroupTrainingPlayerIndividualConflictTest {
                 .thenReturn(List.of(firstReserve, secondReserve))
                 .thenReturn(List.of(firstReserve));
 
-        when(individualReservationRepository.findByPlayerIdAndStatus(
-                firstReserveId,
-                IndividualTrainingReservation.ReservationStatus.booked
-        )).thenReturn(List.of(reservation));
-
-        when(individualSlotRepository.findById(slotId))
-                .thenReturn(Optional.of(slot));
+        when(individualTrainingRepository
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        clubId,
+                        firstReserveId,
+                        date,
+                        IndividualTraining.TrainingStatus.booked
+                )).thenReturn(List.of(slot));
 
         service.cancelEnrollment(
                 clubId,
@@ -391,7 +371,6 @@ class GroupTrainingPlayerIndividualConflictTest {
         UUID trainingId = UUID.randomUUID();
         UUID leavingPlayerId = UUID.randomUUID();
         UUID reservePlayerId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
 
         LocalDate date = LocalDate.now().plusDays(30);
 
@@ -418,7 +397,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 1
         );
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+        IndividualTraining slot = new IndividualTraining(
                 clubId,
                 coachId,
                 date,
@@ -426,13 +405,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 LocalTime.of(11, 0)
         );
 
-        slot.book();
-
-        IndividualTrainingReservation reservation =
-                new IndividualTrainingReservation(
-                        slotId,
-                        reservePlayerId
-                );
+        slot.book(reservePlayerId);
 
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId,
@@ -461,13 +434,13 @@ class GroupTrainingPlayerIndividualConflictTest {
                 ))
                 .thenReturn(List.of(reserve));
 
-        when(individualReservationRepository.findByPlayerIdAndStatus(
-                reservePlayerId,
-                IndividualTrainingReservation.ReservationStatus.booked
-        )).thenReturn(List.of(reservation));
-
-        when(individualSlotRepository.findById(slotId))
-                .thenReturn(Optional.of(slot));
+        when(individualTrainingRepository
+                .findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                        clubId,
+                        reservePlayerId,
+                        date,
+                        IndividualTraining.TrainingStatus.booked
+                )).thenReturn(List.of(slot));
 
         service.cancelEnrollment(
                 clubId,

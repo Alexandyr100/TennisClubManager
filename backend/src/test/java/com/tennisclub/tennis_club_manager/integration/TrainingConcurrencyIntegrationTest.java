@@ -7,11 +7,9 @@ import com.tennisclub.tennis_club_manager.training.group.GroupEnrollmentReposito
 import com.tennisclub.tennis_club_manager.training.group.GroupTraining;
 import com.tennisclub.tennis_club_manager.training.group.GroupTrainingRepository;
 import com.tennisclub.tennis_club_manager.training.group.GroupTrainingService;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservation;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingService;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -45,12 +43,8 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
     private GroupEnrollmentRepository groupEnrollmentRepository;
 
     @Autowired
-    private IndividualTrainingSlotRepository individualSlotRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
-    @Autowired
-    private IndividualTrainingReservationRepository individualReservationRepository;
-
-    // Test 1 — Double individual reservation on the same slot
     @Test
     void test1_concurrentDoubleIndividualBooking_allowsOnlyOneActiveReservation() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -58,7 +52,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         UUID player1 = insertUser(clubId, "player", "p1");
         UUID player2 = insertUser(clubId, "player", "p2");
 
-        IndividualTrainingSlot slot = individualTrainingService.createSlot(
+        IndividualTraining slot = individualTrainingService.createSlot(
                 clubId,
                 coachId,
                 LocalDate.now().plusDays(3),
@@ -74,19 +68,25 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         assertEquals(1, result.successCount(), "Exactly one player should succeed in booking the slot");
         assertEquals(1, result.failureCount(), "The second concurrent booking must fail");
 
-        IndividualTrainingSlot reloadedSlot =
-                individualSlotRepository.findById(slot.getId()).orElseThrow();
-        assertEquals(IndividualTrainingSlot.SlotStatus.booked, reloadedSlot.getStatus());
+        IndividualTraining reloadedSlot =
+                individualTrainingRepository.findById(slot.getId()).orElseThrow();
+        assertEquals(IndividualTraining.TrainingStatus.booked, reloadedSlot.getStatus());
+        assertTrue(
+                List.of(player1, player2).contains(reloadedSlot.getPlayerId()),
+                "The slot must belong to the player whose booking succeeded"
+        );
 
-        List<IndividualTrainingReservation> activeReservations =
-                individualReservationRepository.findAll().stream()
-                        .filter(r -> r.getSlotId().equals(slot.getId())
-                                && r.getStatus() == IndividualTrainingReservation.ReservationStatus.booked)
-                        .toList();
-        assertEquals(1, activeReservations.size(), "Exactly one active reservation must exist in PostgreSQL");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM individual_trainings WHERE status = 'booked' AND player_id IS NOT NULL",
+                Integer.class
+        ), "Exactly one booked individual training must exist in PostgreSQL");
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM email_notifications WHERE event_type = 'INDIVIDUAL_BOOKED' AND user_id = ?",
+                Integer.class,
+                reloadedSlot.getPlayerId()
+        ), "Only the winning player is notified");
     }
 
-    // Test 2 — Last main spot in group training (3 main -> 2 concurrent enrollments -> 4 main + 1 reserve)
     @Test
     void test2_concurrentEnrollmentForLastMainSpot_keepsCapacityAtFourMainAndOneReserve() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -133,7 +133,6 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         assertEquals(1, reserves.get(0).getQueuePosition());
     }
 
-    // Test 3 — Overlapping reservations for the same player (individual + group)
     @Test
     void test3_concurrentOverlappingPlayerReservations_preventsConflictingActiveBookings() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -151,7 +150,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 "All"
         );
 
-        IndividualTrainingSlot slot = individualTrainingService.createSlot(
+        IndividualTraining slot = individualTrainingService.createSlot(
                 clubId,
                 coach2,
                 date,
@@ -171,16 +170,17 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 player,
                 GroupEnrollment.EnrollmentStatus.main
         ).isEmpty();
-        boolean hasIndividual = !individualReservationRepository.findByPlayerIdAndStatus(
+        boolean hasIndividual = !individualTrainingRepository.findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                clubId,
                 player,
-                IndividualTrainingReservation.ReservationStatus.booked
+                date,
+                IndividualTraining.TrainingStatus.booked
         ).isEmpty();
 
         assertTrue(hasMainGroup ^ hasIndividual,
                 "Player must have exactly one of the two overlapping active bookings, never both");
     }
 
-    // Test 4 — Coach schedule conflict (concurrent group training + individual slot creation)
     @Test
     void test4_concurrentCoachScheduleConflict_createsOnlyOneActiveTraining() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -215,14 +215,14 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                         date,
                         GroupTraining.TrainingStatus.scheduled
                 ).size();
-        long activeSlots = individualSlotRepository
+        long activeSlots = individualTrainingRepository
                 .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
                         clubId,
                         coachId,
                         date,
                         List.of(
-                                IndividualTrainingSlot.SlotStatus.available,
-                                IndividualTrainingSlot.SlotStatus.booked
+                                IndividualTraining.TrainingStatus.available,
+                                IndividualTraining.TrainingStatus.booked
                         )
                 ).size();
 
@@ -230,7 +230,6 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 "Coach must have exactly one active training/slot in the overlapping period");
     }
 
-    // Test 5 — Reserve auto-promotion vs. concurrent individual booking by the reserve player
     @Test
     void test5_concurrentReservePromotionAndIndividualBooking_doesNotCreatePlayerConflict() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -258,7 +257,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         groupTrainingService.enrollPlayer(clubId, training.getId(), p4);
         groupTrainingService.enrollPlayer(clubId, training.getId(), reservePlayer);
 
-        IndividualTrainingSlot overlappingSlot = individualTrainingService.createSlot(
+        IndividualTraining overlappingSlot = individualTrainingService.createSlot(
                 clubId,
                 coach2,
                 date,
@@ -277,15 +276,55 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 reservePlayer,
                 GroupEnrollment.EnrollmentStatus.main
         ).isEmpty();
-        boolean reserveBookedIndividual = !individualReservationRepository.findByPlayerIdAndStatus(
+        boolean reserveBookedIndividual = !individualTrainingRepository.findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                clubId,
                 reservePlayer,
-                IndividualTrainingReservation.ReservationStatus.booked
+                date,
+                IndividualTraining.TrainingStatus.booked
         ).isEmpty();
 
         assertFalse(
                 reservePromotedToMain && reserveBookedIndividual,
                 "Reserve player must NEVER end up with both a promoted main group spot and an overlapping individual booking"
         );
+    }
+
+    @Test
+    void test6_concurrentOverlappingIndividualBookingsBySamePlayer_allowsOnlyOne() throws Exception {
+        UUID clubId = insertClub("TC Concurrency");
+        UUID coach1 = insertUser(clubId, "coach", "coach1");
+        UUID coach2 = insertUser(clubId, "coach", "coach2");
+        UUID player = insertUser(clubId, "player", "player");
+        LocalDate date = LocalDate.now().plusDays(8);
+
+        IndividualTraining first = individualTrainingService.createSlot(
+                clubId,
+                coach1,
+                date,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0)
+        );
+        IndividualTraining second = individualTrainingService.createSlot(
+                clubId,
+                coach2,
+                date,
+                LocalTime.of(9, 30),
+                LocalTime.of(10, 30)
+        );
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+                () -> individualTrainingService.bookSlot(clubId, first.getId(), player),
+                () -> individualTrainingService.bookSlot(clubId, second.getId(), player)
+        ));
+
+        assertEquals(1, result.successCount(), "Only one of two overlapping slots may be booked by the same player");
+        assertEquals(1, result.failureCount());
+        assertEquals(1, individualTrainingRepository.findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                clubId,
+                player,
+                date,
+                IndividualTraining.TrainingStatus.booked
+        ).size());
     }
 
     private ConcurrentRunResult runConcurrently(List<Callable<?>> tasks) throws Exception {

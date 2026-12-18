@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,5 +47,15 @@ public interface GroupTrainingRepository
             @Param("id") UUID id,
             @Param("clubId") UUID clubId
     );
-}
 
+    @Query(value = """
+            SELECT CAST(id AS varchar) AS id, first_name || ' ' || last_name AS name
+            FROM users
+            WHERE club_id = :clubId
+              AND id IN (:ids)
+            """, nativeQuery = true)
+    List<Object[]> findPersonNames(
+            @Param("clubId") UUID clubId,
+            @Param("ids") Collection<UUID> ids
+    );
+}

@@ -1,7 +1,8 @@
-
 package com.tennisclub.tennis_club_manager.training.individual;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -10,10 +11,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "individual_training_slots")
-public class IndividualTrainingSlot {
+@Table(name = "individual_trainings")
+public class IndividualTraining {
 
-    public enum SlotStatus {
+    public enum TrainingStatus {
         available,
         booked,
         cancelled
@@ -29,6 +30,9 @@ public class IndividualTrainingSlot {
     @Column(name = "coach_id", nullable = false)
     private UUID coachId;
 
+    @Column(name = "player_id")
+    private UUID playerId;
+
     @Column(name = "scheduled_date", nullable = false)
     private LocalDate scheduledDate;
 
@@ -39,8 +43,13 @@ public class IndividualTrainingSlot {
     private LocalTime endTime;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 20)
-    private SlotStatus status;
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(
+            name = "status",
+            nullable = false,
+            columnDefinition = "individual_training_status"
+    )
+    private TrainingStatus status;
 
     @Column(
             name = "created_at",
@@ -49,10 +58,10 @@ public class IndividualTrainingSlot {
     )
     private LocalDateTime createdAt;
 
-    protected IndividualTrainingSlot() {
+    protected IndividualTraining() {
     }
 
-    public IndividualTrainingSlot(
+    public IndividualTraining(
             UUID clubId,
             UUID coachId,
             LocalDate scheduledDate,
@@ -61,12 +70,9 @@ public class IndividualTrainingSlot {
     ) {
         this.clubId = Objects.requireNonNull(clubId);
         this.coachId = Objects.requireNonNull(coachId);
-        this.scheduledDate =
-                Objects.requireNonNull(scheduledDate);
-        this.startTime =
-                Objects.requireNonNull(startTime);
-        this.endTime =
-                Objects.requireNonNull(endTime);
+        this.scheduledDate = Objects.requireNonNull(scheduledDate);
+        this.startTime = Objects.requireNonNull(startTime);
+        this.endTime = Objects.requireNonNull(endTime);
 
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException(
@@ -74,7 +80,7 @@ public class IndividualTrainingSlot {
             );
         }
 
-        this.status = SlotStatus.available;
+        this.status = TrainingStatus.available;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -90,6 +96,10 @@ public class IndividualTrainingSlot {
         return coachId;
     }
 
+    public UUID getPlayerId() {
+        return playerId;
+    }
+
     public LocalDate getScheduledDate() {
         return scheduledDate;
     }
@@ -102,7 +112,7 @@ public class IndividualTrainingSlot {
         return endTime;
     }
 
-    public SlotStatus getStatus() {
+    public TrainingStatus getStatus() {
         return status;
     }
 
@@ -110,38 +120,66 @@ public class IndividualTrainingSlot {
         return createdAt;
     }
 
-    public void book() {
+    public void book(UUID playerId) {
 
-        if (status != SlotStatus.available) {
+        Objects.requireNonNull(playerId);
+
+        if (status != TrainingStatus.available) {
             throw new IllegalStateException(
                     "Training slot is not available"
             );
         }
 
-        this.status = SlotStatus.booked;
+        this.playerId = playerId;
+        this.status = TrainingStatus.booked;
     }
 
     public void release() {
 
-        if (status != SlotStatus.booked) {
+        if (status != TrainingStatus.booked) {
             throw new IllegalStateException(
-                    "Only booked slots can be released"
+                    "Training slot is not booked"
             );
         }
 
-        this.status = SlotStatus.available;
+        this.playerId = null;
+        this.status = TrainingStatus.available;
     }
 
     public void cancel() {
 
-        if (status != SlotStatus.available) {
+        if (status != TrainingStatus.available) {
             throw new IllegalStateException(
-                    "Only available slots can be cancelled"
+                    "Only available training slots can be cancelled"
             );
         }
 
-        this.status = SlotStatus.cancelled;
+        this.status = TrainingStatus.cancelled;
     }
 
-}
+    public void reschedule(
+            LocalDate scheduledDate,
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        Objects.requireNonNull(scheduledDate);
+        Objects.requireNonNull(startTime);
+        Objects.requireNonNull(endTime);
 
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException(
+                    "End time must be after start time"
+            );
+        }
+
+        if (status != TrainingStatus.available) {
+            throw new IllegalStateException(
+                    "Only available training slots can be edited"
+            );
+        }
+
+        this.scheduledDate = scheduledDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+}

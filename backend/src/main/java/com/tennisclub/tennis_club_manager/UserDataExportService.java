@@ -42,13 +42,11 @@ public class UserDataExportService {
     private static final String INDIVIDUAL_TRAININGS = """
             SELECT s.id AS "slotId", s.scheduled_date::text AS "scheduledDate",
                    s.start_time::text AS "startTime", s.end_time::text AS "endTime",
-                   r.status AS "reservationStatus", r.booked_at::text AS "bookedAt",
-                   r.cancelled_at::text AS "cancelledAt",
+                   s.status::text AS "reservationStatus",
                    u.first_name || ' ' || u.last_name AS coach
-            FROM individual_training_reservations r
-            JOIN individual_training_slots s ON s.id = r.slot_id
+            FROM individual_trainings s
             JOIN users u ON u.id = s.coach_id
-            WHERE s.club_id = ? AND r.player_id = ?
+            WHERE s.club_id = ? AND s.player_id = ?
             """;
 
     // Dates and times in the database are Bulgarian local time, whatever the server's time zone
@@ -60,7 +58,7 @@ public class UserDataExportService {
             " AND t.status = 'scheduled' AND e.status IN ('main', 'reserve')"
                     + " AND t.scheduled_date + t.start_time >= " + NOW;
     private static final String UPCOMING_INDIVIDUAL_TRAININGS =
-            " AND r.status = 'booked' AND s.scheduled_date + s.start_time >= " + NOW;
+            " AND s.status = 'booked' AND s.scheduled_date + s.start_time >= " + NOW;
 
     private final UserService userService;
     private final ClubService clubService;

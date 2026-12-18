@@ -1,5 +1,6 @@
 package com.tennisclub.tennis_club_manager.training.individual;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -23,15 +24,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
+import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
 @ExtendWith(MockitoExtension.class)
 class IndividualTrainingPlayerGroupConflictTest {
 
     @Mock
-    private IndividualTrainingSlotRepository slotRepository;
-
-    @Mock
-    private IndividualTrainingReservationRepository reservationRepository;
+    private IndividualTrainingRepository trainingRepository;
 
     @Mock
     private GroupTrainingRepository groupTrainingRepository;
@@ -42,21 +41,25 @@ class IndividualTrainingPlayerGroupConflictTest {
     @Mock
     private TrainingActorLock trainingActorLock;
 
+    @Mock
+    private TrainingNotifier trainingNotifier;
+
     @InjectMocks
     private IndividualTrainingService service;
 
-    @Test
-    void shouldRejectBookingWithOverlappingGroupTraining() {
+    private final UUID clubId = UUID.randomUUID();
+    private final UUID coachId = UUID.randomUUID();
+    private final UUID playerId = UUID.randomUUID();
+    private final UUID trainingId = UUID.randomUUID();
+    private final UUID groupTrainingId = UUID.randomUUID();
 
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        UUID playerId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
-        UUID groupTrainingId = UUID.randomUUID();
+    private final LocalDate date = LocalDate.now().plusDays(30);
 
-        LocalDate date = LocalDate.now().plusDays(30);
+    private IndividualTraining slot;
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
+    @BeforeEach
+    void setUp() {
+        slot = new IndividualTraining(
                 clubId,
                 coachId,
                 date,
@@ -64,280 +67,187 @@ class IndividualTrainingPlayerGroupConflictTest {
                 LocalTime.of(12, 0)
         );
 
-        GroupTraining groupTraining = new GroupTraining(
+        when(trainingRepository.findByIdAndClubIdForUpdate(
+                trainingId,
+                clubId
+        )).thenReturn(Optional.of(slot));
+    }
+
+    private GroupTraining groupTraining(
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        return new GroupTraining(
                 clubId,
                 UUID.randomUUID(),
                 date,
-                LocalTime.of(10, 0),
-                LocalTime.of(11, 30),
+                startTime,
+                endTime,
                 "BEGINNER"
         );
+    }
 
+    private void playerEnrolled(
+            GroupEnrollment.EnrollmentStatus status,
+            GroupTraining groupTraining
+    ) {
         GroupEnrollment enrollment = new GroupEnrollment(
                 groupTrainingId,
                 playerId,
-                GroupEnrollment.EnrollmentStatus.main,
-                null
+                status,
+                status == GroupEnrollment.EnrollmentStatus.reserve
+                        ? 1
+                        : null
         );
-
-        when(slotRepository.findByIdAndClubIdForUpdate(
-                slotId,
-                clubId
-        )).thenReturn(Optional.of(slot));
 
         when(groupEnrollmentRepository.findByPlayerIdAndStatus(
                 playerId,
-                GroupEnrollment.EnrollmentStatus.main
+                status
         )).thenReturn(List.of(enrollment));
 
         when(groupTrainingRepository.findByIdAndClubId(
                 groupTrainingId,
                 clubId
         )).thenReturn(Optional.of(groupTraining));
+    }
+
+    @Test
+    void shouldRejectBookingWhenPlayerIsMainInOverlappingGroupTraining() {
+
+        playerEnrolled(
+                GroupEnrollment.EnrollmentStatus.main,
+                groupTraining(LocalTime.of(10, 0), LocalTime.of(11, 30))
+        );
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
-                () -> service.bookSlot(
-                        clubId,
-                        slotId,
-                        playerId
-                )
+                () -> service.bookSlot(clubId, trainingId, playerId)
         );
 
         assertEquals(
                 "Player already has an overlapping group training",
                 exception.getMessage()
         );
-
         assertEquals(
-                IndividualTrainingSlot.SlotStatus.available,
+                IndividualTraining.TrainingStatus.available,
                 slot.getStatus()
         );
+        assertNull(slot.getPlayerId());
 
-        verify(reservationRepository, never())
-                .save(any(IndividualTrainingReservation.class));
-
-        verify(slotRepository, never())
-                .save(any(IndividualTrainingSlot.class));
+        verify(trainingRepository, never())
+                .save(any(IndividualTraining.class));
+        verifyNoInteractions(trainingNotifier);
     }
 
     @Test
-    void shouldAllowBookingAfterGroupTraining() {
-
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        UUID playerId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
-        UUID groupTrainingId = UUID.randomUUID();
-
-        LocalDate date = LocalDate.now().plusDays(30);
-
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
-                clubId,
-                coachId,
-                date,
-                LocalTime.of(11, 30),
-                LocalTime.of(12, 30)
-        );
-
-        GroupTraining groupTraining = new GroupTraining(
-                clubId,
-                UUID.randomUUID(),
-                date,
-                LocalTime.of(10, 0),
-                LocalTime.of(11, 30),
-                "BEGINNER"
-        );
-
-        GroupEnrollment enrollment = new GroupEnrollment(
-                groupTrainingId,
-                playerId,
-                GroupEnrollment.EnrollmentStatus.main,
-                null
-        );
-
-        when(slotRepository.findByIdAndClubIdForUpdate(
-                slotId,
-                clubId
-        )).thenReturn(Optional.of(slot));
-
-        when(groupEnrollmentRepository.findByPlayerIdAndStatus(
-                playerId,
-                GroupEnrollment.EnrollmentStatus.main
-        )).thenReturn(List.of(enrollment));
-
-        when(groupTrainingRepository.findByIdAndClubId(
-                groupTrainingId,
-                clubId
-        )).thenReturn(Optional.of(groupTraining));
-
-        when(reservationRepository.save(
-                any(IndividualTrainingReservation.class)
-        )).thenAnswer(invocation -> invocation.getArgument(0));
-
-        IndividualTrainingReservation result = service.bookSlot(
-                clubId,
-                slotId,
-                playerId
-        );
-
-        assertNotNull(result);
-
-        assertEquals(
-                IndividualTrainingReservation.ReservationStatus.booked,
-                result.getStatus()
-        );
-
-        assertEquals(
-                IndividualTrainingSlot.SlotStatus.booked,
-                slot.getStatus()
-        );
-
-        verify(reservationRepository)
-                .save(any(IndividualTrainingReservation.class));
-    }
-
-    @Test
-    void shouldAllowBookingWhenPlayerIsOnlyReserve() {
-
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        UUID playerId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
-
-        LocalDate date = LocalDate.now().plusDays(30);
-
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
-                clubId,
-                coachId,
-                date,
-                LocalTime.of(11, 0),
-                LocalTime.of(12, 0)
-        );
-
-        when(slotRepository.findByIdAndClubIdForUpdate(
-                slotId,
-                clubId
-        )).thenReturn(Optional.of(slot));
+    void shouldRejectBookingWhenPlayerIsReserveInOverlappingGroupTraining() {
 
         when(groupEnrollmentRepository.findByPlayerIdAndStatus(
                 playerId,
                 GroupEnrollment.EnrollmentStatus.main
         )).thenReturn(List.of());
 
-        when(reservationRepository.save(
-                any(IndividualTrainingReservation.class)
-        )).thenAnswer(invocation -> invocation.getArgument(0));
-
-        IndividualTrainingReservation result = service.bookSlot(
-                clubId,
-                slotId,
-                playerId
+        playerEnrolled(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                groupTraining(LocalTime.of(10, 0), LocalTime.of(11, 30))
         );
 
-        assertNotNull(result);
-
-        assertEquals(
-                IndividualTrainingReservation.ReservationStatus.booked,
-                result.getStatus()
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> service.bookSlot(clubId, trainingId, playerId)
         );
 
         assertEquals(
-                IndividualTrainingSlot.SlotStatus.booked,
+                "Player already has an overlapping group training",
+                exception.getMessage()
+        );
+        assertEquals(
+                IndividualTraining.TrainingStatus.available,
                 slot.getStatus()
         );
 
-        verifyNoInteractions(groupTrainingRepository);
+        verify(trainingRepository, never())
+                .save(any(IndividualTraining.class));
+    }
 
-        var lockOrder = inOrder(
-                trainingActorLock,
-                slotRepository
+    @Test
+    void shouldAllowBookingAfterGroupTraining() {
+
+        playerEnrolled(
+                GroupEnrollment.EnrollmentStatus.main,
+                groupTraining(LocalTime.of(10, 0), LocalTime.of(11, 0))
         );
 
-        lockOrder.verify(trainingActorLock)
-                .lockClub(clubId);
+        when(trainingRepository.save(any(IndividualTraining.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        lockOrder.verify(trainingActorLock)
-                .lockPlayer(playerId);
+        IndividualTraining result =
+                service.bookSlot(clubId, trainingId, playerId);
 
-        lockOrder.verify(slotRepository)
-                .findByIdAndClubIdForUpdate(
-                        slotId,
-                        clubId
-                );
+        assertEquals(
+                IndividualTraining.TrainingStatus.booked,
+                result.getStatus()
+        );
+        assertEquals(playerId, result.getPlayerId());
     }
 
     @Test
     void shouldAllowBookingWhenGroupTrainingIsCancelled() {
 
-        UUID clubId = UUID.randomUUID();
-        UUID coachId = UUID.randomUUID();
-        UUID playerId = UUID.randomUUID();
-        UUID slotId = UUID.randomUUID();
-        UUID groupTrainingId = UUID.randomUUID();
+        GroupTraining cancelled =
+                groupTraining(LocalTime.of(10, 0), LocalTime.of(11, 30));
+        cancelled.cancel();
 
-        LocalDate date = LocalDate.now().plusDays(30);
+        playerEnrolled(GroupEnrollment.EnrollmentStatus.main, cancelled);
 
-        IndividualTrainingSlot slot = new IndividualTrainingSlot(
-                clubId,
-                coachId,
-                date,
-                LocalTime.of(11, 0),
-                LocalTime.of(12, 0)
-        );
+        when(trainingRepository.save(any(IndividualTraining.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        GroupTraining groupTraining = new GroupTraining(
-                clubId,
-                UUID.randomUUID(),
-                date,
-                LocalTime.of(10, 0),
-                LocalTime.of(11, 30),
-                "BEGINNER"
-        );
-
-        groupTraining.cancel();
-
-        GroupEnrollment enrollment = new GroupEnrollment(
-                groupTrainingId,
-                playerId,
-                GroupEnrollment.EnrollmentStatus.main,
-                null
-        );
-
-        when(slotRepository.findByIdAndClubIdForUpdate(
-                slotId,
-                clubId
-        )).thenReturn(Optional.of(slot));
-
-        when(groupEnrollmentRepository.findByPlayerIdAndStatus(
-                playerId,
-                GroupEnrollment.EnrollmentStatus.main
-        )).thenReturn(List.of(enrollment));
-
-        when(groupTrainingRepository.findByIdAndClubId(
-                groupTrainingId,
-                clubId
-        )).thenReturn(Optional.of(groupTraining));
-
-        when(reservationRepository.save(
-                any(IndividualTrainingReservation.class)
-        )).thenAnswer(invocation -> invocation.getArgument(0));
-
-        IndividualTrainingReservation result = service.bookSlot(
-                clubId,
-                slotId,
-                playerId
-        );
-
-        assertNotNull(result);
+        IndividualTraining result =
+                service.bookSlot(clubId, trainingId, playerId);
 
         assertEquals(
-                IndividualTrainingReservation.ReservationStatus.booked,
+                IndividualTraining.TrainingStatus.booked,
+                result.getStatus()
+        );
+    }
+
+    @Test
+    void shouldIgnoreCancelledEnrollmentsAndLockInOrder() {
+
+        when(trainingRepository.save(any(IndividualTraining.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        IndividualTraining result =
+                service.bookSlot(clubId, trainingId, playerId);
+
+        assertEquals(
+                IndividualTraining.TrainingStatus.booked,
                 result.getStatus()
         );
 
-        verify(reservationRepository)
-                .save(any(IndividualTrainingReservation.class));
+        verify(groupEnrollmentRepository).findByPlayerIdAndStatus(
+                playerId,
+                GroupEnrollment.EnrollmentStatus.main
+        );
+        verify(groupEnrollmentRepository).findByPlayerIdAndStatus(
+                playerId,
+                GroupEnrollment.EnrollmentStatus.reserve
+        );
+        verify(groupEnrollmentRepository, never()).findByPlayerIdAndStatus(
+                playerId,
+                GroupEnrollment.EnrollmentStatus.cancelled
+        );
+        verifyNoInteractions(groupTrainingRepository);
+
+        var lockOrder = inOrder(
+                trainingActorLock,
+                trainingRepository
+        );
+
+        lockOrder.verify(trainingActorLock).lockClub(clubId);
+        lockOrder.verify(trainingActorLock).lockPlayer(playerId);
+        lockOrder.verify(trainingRepository)
+                .findByIdAndClubIdForUpdate(trainingId, clubId);
     }
 }
-

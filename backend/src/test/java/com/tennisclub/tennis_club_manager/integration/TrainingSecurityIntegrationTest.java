@@ -17,15 +17,17 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Real login, real security configuration, real PostgreSQL. */
 class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
 
     private static final String PASSWORD = "Test12345!";
@@ -54,12 +56,12 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         clubB = insertClub("Club B");
     }
 
-    // ---------- roles and login ----------
-
     @Test
     void guestGets401() throws Exception {
-        mvc.perform(post("/api/individual-training-slots")
+        mvc.perform(post("/api/individual-trainings/slots")
                         .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/individual-trainings").param("date", LocalDate.now().plusDays(7).toString()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -83,15 +85,13 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
     void playerCannotPublishSlotsOrCreateGroupTrainings() throws Exception {
         MockHttpSession player = login(account(clubA, "player"));
 
-        mvc.perform(post("/api/individual-training-slots").session(player)
+        mvc.perform(post("/api/individual-trainings/slots").session(player)
                         .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/group-trainings").session(player)
                         .contentType(MediaType.APPLICATION_JSON).content(groupJson(UUID.randomUUID())))
                 .andExpect(status().isForbidden());
     }
-
-    // ---------- acting in someone else's name ----------
 
     @Test
     void playerCannotEnrollSomeoneElseByPuttingTheirIdInTheBody() throws Exception {
@@ -114,13 +114,14 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         Account me = account(clubA, "player");
         Account other = account(clubA, "player");
 
-        mvc.perform(post("/api/individual-training-slots/{id}/book", slot).session(login(me))
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(me))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"playerId\":\"%s\"}".formatted(other.id())))
-                .andExpect(status().isCreated());
+                .andExpect(status().isOk());
 
         assertEquals(List.of(me.id()),
-                jdbcTemplate.queryForList("SELECT player_id FROM individual_training_reservations", UUID.class));
+                jdbcTemplate.queryForList(
+                        "SELECT player_id FROM individual_trainings WHERE player_id IS NOT NULL", UUID.class));
     }
 
     @Test
@@ -128,28 +129,141 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         Account me = account(clubA, "coach");
         Account other = account(clubA, "coach");
 
-        mvc.perform(post("/api/individual-training-slots").session(login(me))
+        mvc.perform(post("/api/individual-trainings/slots").session(login(me))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"coachId\":\"%s\",\"scheduledDate\":\"%s\",\"startTime\":\"10:00\",\"endTime\":\"11:00\"}"
                                 .formatted(other.id(), date())))
                 .andExpect(status().isCreated());
 
         assertEquals(List.of(me.id()),
-                jdbcTemplate.queryForList("SELECT coach_id FROM individual_training_slots", UUID.class));
+                jdbcTemplate.queryForList("SELECT coach_id FROM individual_trainings", UUID.class));
     }
 
-    // ---------- other people's reservations, slots and trainings ----------
+    @Test
+    void coachPublishesAvailableSlotWithoutPlayer() throws Exception {
+        MockHttpSession coach = login(account(clubA, "coach"));
+
+        mvc.perform(post("/api/individual-trainings/slots").session(coach)
+                        .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("available"))
+                .andExpect(jsonPath("$.playerId").doesNotExist());
+
+        mvc.perform(post("/api/individual-trainings/slots").session(coach)
+                        .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
+                .andExpect(status().isConflict());
+    }
 
     @Test
-    void playerCannotCancelAnotherPlayersReservation() throws Exception {
+    void playerBooksSlotAndBothSidesAreNotified() throws Exception {
+        Account coach = account(clubA, "coach");
+        Account player = account(clubA, "player");
+        UUID slot = publishSlot(login(coach));
+
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(player)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("booked"))
+                .andExpect(jsonPath("$.playerId").value(player.id().toString()));
+
+        assertEquals(player.id(), jdbcTemplate.queryForObject(
+                "SELECT player_id FROM individual_trainings WHERE id = ?", UUID.class, slot));
+        assertEquals(1, notificationsFor(player.id(), "INDIVIDUAL_BOOKED"));
+        assertEquals(1, notificationsFor(coach.id(), "INDIVIDUAL_BOOKED"));
+
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(account(clubA, "player"))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void playerCannotCancelAnotherPlayersBooking() throws Exception {
         UUID slot = publishSlot(login(account(clubA, "coach")));
         MockHttpSession owner = login(account(clubA, "player"));
         MockHttpSession other = login(account(clubA, "player"));
 
-        mvc.perform(post("/api/individual-training-slots/{id}/book", slot).session(owner))
-                .andExpect(status().isCreated());
-        mvc.perform(post("/api/individual-training-slots/{id}/cancel-reservation", slot).session(other))
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(owner))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/individual-trainings/{id}/cancel", slot).session(other))
                 .andExpect(status().isNotFound());
+        assertEquals("booked", statusOf(slot));
+    }
+
+    @Test
+    void playerCancelsOwnBookingAndSlotBecomesAvailable() throws Exception {
+        Account coach = account(clubA, "coach");
+        Account player = account(clubA, "player");
+        UUID slot = publishSlot(login(coach));
+        MockHttpSession session = login(player);
+
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(session))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/individual-trainings/{id}/cancel", slot).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("available"))
+                .andExpect(jsonPath("$.playerId").doesNotExist());
+
+        assertEquals("available", statusOf(slot));
+        assertNull(jdbcTemplate.queryForObject(
+                "SELECT player_id FROM individual_trainings WHERE id = ?", UUID.class, slot));
+        assertEquals(1, notificationsFor(player.id(), "INDIVIDUAL_CANCELLED"));
+        assertEquals(1, notificationsFor(coach.id(), "INDIVIDUAL_CANCELLED"));
+
+        mvc.perform(post("/api/individual-trainings/{id}/cancel", slot).session(session))
+                .andExpect(status().isConflict());
+        assertEquals(1, notificationsFor(player.id(), "INDIVIDUAL_CANCELLED"));
+    }
+
+    @Test
+    void coachOfSlotCancelsBookingButAnotherCoachCannot() throws Exception {
+        Account coach = account(clubA, "coach");
+        Account player = account(clubA, "player");
+        MockHttpSession coachSession = login(coach);
+        UUID slot = publishSlot(coachSession);
+
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(player)))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/individual-trainings/{id}/cancel", slot).session(login(account(clubA, "coach"))))
+                .andExpect(status().isNotFound());
+        assertEquals("booked", statusOf(slot));
+
+        mvc.perform(post("/api/individual-trainings/{id}/cancel", slot).session(coachSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("available"));
+
+        assertEquals("available", statusOf(slot));
+        assertEquals(1, notificationsFor(player.id(), "INDIVIDUAL_CANCELLED"));
+        assertEquals(1, notificationsFor(coach.id(), "INDIVIDUAL_CANCELLED"));
+    }
+
+    @Test
+    void coachEditsOnlyOwnAvailableSlot() throws Exception {
+        MockHttpSession coach = login(account(clubA, "coach"));
+        UUID slot = publishSlot(coach);
+        String newTime = "{\"scheduledDate\":\"%s\",\"startTime\":\"12:00\",\"endTime\":\"13:30\"}"
+                .formatted(LocalDate.now().plusDays(8));
+
+        mvc.perform(put("/api/individual-trainings/{id}", slot).session(login(account(clubA, "coach")))
+                        .contentType(MediaType.APPLICATION_JSON).content(newTime))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/individual-trainings/{id}", slot).session(login(account(clubA, "player")))
+                        .contentType(MediaType.APPLICATION_JSON).content(newTime))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(put("/api/individual-trainings/{id}", slot).session(coach)
+                        .contentType(MediaType.APPLICATION_JSON).content(newTime))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.startTime").value(startsWith("12:00")))
+                .andExpect(jsonPath("$.status").value("available"));
+
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(account(clubA, "player"))))
+                .andExpect(status().isOk());
+
+        mvc.perform(put("/api/individual-trainings/{id}", slot).session(coach)
+                        .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
+                .andExpect(status().isConflict());
+        mvc.perform(delete("/api/individual-trainings/{id}", slot).session(coach))
+                .andExpect(status().isConflict());
+        assertEquals("booked", statusOf(slot));
     }
 
     @Test
@@ -157,8 +271,25 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         UUID slot = publishSlot(login(account(clubA, "coach")));
         MockHttpSession other = login(account(clubA, "coach"));
 
-        mvc.perform(delete("/api/individual-training-slots/{id}", slot).session(other))
+        mvc.perform(delete("/api/individual-trainings/{id}", slot).session(other))
                 .andExpect(status().isNotFound());
+        assertEquals("available", statusOf(slot));
+    }
+
+    @Test
+    void coachSoftDeletesOwnAvailableSlot() throws Exception {
+        MockHttpSession coach = login(account(clubA, "coach"));
+        UUID slot = publishSlot(coach);
+
+        mvc.perform(delete("/api/individual-trainings/{id}", slot).session(coach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("cancelled"));
+
+        assertEquals("cancelled", statusOf(slot));
+        mvc.perform(get("/api/individual-trainings").session(coach)
+                        .param("date", LocalDate.now().plusDays(7).toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -184,18 +315,19 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 "SELECT status::text FROM group_trainings WHERE id = ?", String.class, training));
     }
 
-    // ---------- other clubs ----------
-
     @Test
-    void playerFromAnotherClubCannotBook() throws Exception {
+    void playerFromAnotherClubCannotSeeOrBook() throws Exception {
         UUID slot = publishSlot(login(account(clubA, "coach")));
         MockHttpSession outsider = login(account(clubB, "player"));
 
-        // currently 400; the task asks for 404 (see the disabled test below)
-        mvc.perform(post("/api/individual-training-slots/{id}/book", slot).session(outsider))
-                .andExpect(status().is4xxClientError());
+        mvc.perform(get("/api/individual-trainings").session(outsider)
+                        .param("date", LocalDate.now().plusDays(7).toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(outsider))
+                .andExpect(status().isNotFound());
         assertEquals(0, jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM individual_training_reservations", Integer.class));
+                "SELECT count(*) FROM individual_trainings WHERE player_id IS NOT NULL", Integer.class));
     }
 
     @Test
@@ -219,32 +351,30 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test
+    void demotedCoachLosesRightsImmediately() throws Exception {
+        Account coach = account(clubA, "coach");
+        MockHttpSession session = login(coach);
+        jdbcTemplate.update("UPDATE users SET role = CAST('player' AS user_role) WHERE id = ?", coach.id());
+
+        mvc.perform(post("/api/individual-trainings/slots").session(session)
+                        .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void playerFromAnotherClubDoesNotSeeTheTrainings() throws Exception {
         publishSlot(login(account(clubA, "coach")));
         UUID training = createGroupTraining(account(clubA, "coach"));
         MockHttpSession insider = login(account(clubA, "player"));
         MockHttpSession outsider = login(account(clubB, "player"));
 
-        assertNotEquals("[]", list(insider, "/api/individual-training-slots"));
+        assertNotEquals("[]", list(insider, "/api/individual-trainings"));
         assertNotEquals("[]", list(insider, "/api/group-trainings"));
-        assertEquals("[]", list(outsider, "/api/individual-training-slots"));
+        assertEquals("[]", list(outsider, "/api/individual-trainings"));
         assertEquals("[]", list(outsider, "/api/group-trainings"));
 
         mvc.perform(get("/api/group-trainings/{id}/participants", training).session(outsider))
                 .andExpect(status().isNotFound());
-    }
-
-    // ---------- membership is checked on every request ----------
-
-    @Test
-    void demotedCoachLosesRightsImmediately() throws Exception {
-        Account coach = account(clubA, "coach");
-        MockHttpSession session = login(coach);
-        jdbcTemplate.update("UPDATE users SET role = CAST('player' AS user_role) WHERE id = ?", coach.id());
-
-        mvc.perform(post("/api/individual-training-slots").session(session)
-                        .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
-                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -264,20 +394,17 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         MockHttpSession session = login(player);
         jdbcTemplate.update("UPDATE users SET club_id = ? WHERE id = ?", clubB, player.id());
 
-        mvc.perform(post("/api/individual-training-slots/{id}/book", slot).session(session))
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(session))
                 .andExpect(status().is4xxClientError());
         assertEquals(0, jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM individual_training_reservations", Integer.class));
+                "SELECT count(*) FROM individual_trainings WHERE player_id IS NOT NULL", Integer.class));
     }
 
-    // ---------- known gaps in the training modules (enable when fixed) ----------
-
-    @Disabled("Fails until booking a training that is not found answers 404 instead of 400")
     @Test
     void bookingASlotInAnotherClubShouldReturn404() throws Exception {
         UUID slot = publishSlot(login(account(clubA, "coach")));
 
-        mvc.perform(post("/api/individual-training-slots/{id}/book", slot)
+        mvc.perform(post("/api/individual-trainings/{id}/book", slot)
                         .session(login(account(clubB, "player"))))
                 .andExpect(status().isNotFound());
     }
@@ -303,8 +430,6 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         assertEquals(0, jdbcTemplate.queryForObject("SELECT count(*) FROM group_trainings", Integer.class));
     }
 
-    // ---------- helpers ----------
-
     private Account account(UUID clubId, String role) {
         UUID id = insertUser(clubId, role, role);
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE id = ?",
@@ -322,13 +447,12 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     private UUID publishSlot(MockHttpSession coach) throws Exception {
-        mvc.perform(post("/api/individual-training-slots").session(coach)
+        mvc.perform(post("/api/individual-trainings/slots").session(coach)
                         .contentType(MediaType.APPLICATION_JSON).content(slotJson()))
                 .andExpect(status().isCreated());
-        return jdbcTemplate.queryForObject("SELECT id FROM individual_training_slots", UUID.class);
+        return jdbcTemplate.queryForObject("SELECT id FROM individual_trainings", UUID.class);
     }
 
-    /** A club A admin creates a group training led by the given coach. */
     private UUID createGroupTraining(Account coach) throws Exception {
         mvc.perform(post("/api/group-trainings").session(login(account(clubA, "admin")))
                         .contentType(MediaType.APPLICATION_JSON).content(groupJson(coach.id())))
@@ -345,6 +469,17 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
 
     private String level(UUID training) {
         return jdbcTemplate.queryForObject("SELECT level FROM group_trainings WHERE id = ?", String.class, training);
+    }
+
+    private String statusOf(UUID slot) {
+        return jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_trainings WHERE id = ?", String.class, slot);
+    }
+
+    private int notificationsFor(UUID userId, String eventType) {
+        return jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM email_notifications WHERE user_id = ? AND event_type = ?",
+                Integer.class, userId, eventType);
     }
 
     private static String date() {

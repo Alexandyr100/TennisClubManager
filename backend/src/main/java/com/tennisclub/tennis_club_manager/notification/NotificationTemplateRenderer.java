@@ -1,10 +1,17 @@
 package com.tennisclub.tennis_club_manager.notification;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
 public class NotificationTemplateRenderer {
+
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     public record RenderedEmail(String subject, String htmlContent) {
     }
@@ -15,8 +22,11 @@ public class NotificationTemplateRenderer {
                 ? "Здравейте, " + escapeHtml(recipientName) + ","
                 : "Здравейте,";
 
-        String subject = resolveSubject(eventType);
-        String headline = resolveHeadline(eventType, data);
+        boolean toCoach = "coach".equalsIgnoreCase(stringValue(data, "recipientRole"));
+        String coachSubject = toCoach ? resolveCoachSubject(eventType) : null;
+        String coachHeadline = toCoach ? resolveCoachHeadline(eventType) : null;
+        String subject = coachSubject != null ? coachSubject : resolveSubject(eventType);
+        String headline = coachHeadline != null ? coachHeadline : resolveHeadline(eventType, data);
         String detailsHtml = buildDetailsHtml(data);
 
         String html = "<p>" + greeting + "</p>"
@@ -64,6 +74,33 @@ public class NotificationTemplateRenderer {
         };
     }
 
+    private String resolveCoachSubject(String eventType) {
+        return switch (eventType != null ? eventType : "") {
+            case NotificationEventType.GROUP_ENROLLED_MAIN -> "Нов участник в групова тренировка";
+            case NotificationEventType.GROUP_ENROLLMENT_CANCELLED -> "Отписан участник от групова тренировка";
+            case NotificationEventType.RESERVE_PROMOTED -> "Промяна в основния списък на групова тренировка";
+            case NotificationEventType.INDIVIDUAL_BOOKED -> "Резервиран индивидуален час";
+            case NotificationEventType.INDIVIDUAL_CANCELLED -> "Отменена резервация на индивидуален час";
+            default -> null;
+        };
+    }
+
+    private String resolveCoachHeadline(String eventType) {
+        return switch (eventType != null ? eventType : "") {
+            case NotificationEventType.GROUP_ENROLLED_MAIN ->
+                    "Има нов <strong>основен участник</strong> във вашата групова тренировка.";
+            case NotificationEventType.GROUP_ENROLLMENT_CANCELLED ->
+                    "Участник се отписа от вашата групова тренировка.";
+            case NotificationEventType.RESERVE_PROMOTED ->
+                    "Играч от резервния списък премина в <strong>основния списък</strong> на вашата групова тренировка.";
+            case NotificationEventType.INDIVIDUAL_BOOKED ->
+                    "Ваш свободен час за индивидуална тренировка беше резервиран.";
+            case NotificationEventType.INDIVIDUAL_CANCELLED ->
+                    "Резервацията за ваш индивидуален час беше отменена и часът отново е свободен.";
+            default -> null;
+        };
+    }
+
     private String resolveHeadline(String eventType, Map<String, Object> data) {
         String queuePosition = stringValue(data, "queuePosition");
         return switch (eventType != null ? eventType : "") {
@@ -104,9 +141,11 @@ public class NotificationTemplateRenderer {
     private String buildDetailsHtml(Map<String, Object> data) {
         StringBuilder sb = new StringBuilder();
         appendItem(sb, "Клуб", stringValue(data, "clubName"));
-        appendItem(sb, "Дата", firstPresent(data, "scheduledDate", "date"));
+        appendItem(sb, "Дата", formatDate(firstPresent(data, "scheduledDate", "date")));
         appendItem(sb, "Час", resolveTime(data));
         appendItem(sb, "Ниво", stringValue(data, "level"));
+        appendItem(sb, "Треньор", stringValue(data, "coachName"));
+        appendItem(sb, "Играч", stringValue(data, "playerName"));
         appendItem(sb, "Резултат", stringValue(data, "score"));
         appendItem(sb, "Причина", stringValue(data, "reason"));
         if (sb.isEmpty()) {
@@ -116,12 +155,34 @@ public class NotificationTemplateRenderer {
     }
 
     private String resolveTime(Map<String, Object> data) {
-        String start = stringValue(data, "startTime");
-        String end = stringValue(data, "endTime");
+        String start = formatTime(stringValue(data, "startTime"));
+        String end = formatTime(stringValue(data, "endTime"));
         if (start != null && end != null) {
             return start + " - " + end;
         }
-        return firstPresent(data, "scheduledTime", "time", "startTime");
+        return formatTime(firstPresent(data, "scheduledTime", "time", "startTime"));
+    }
+
+    private String formatDate(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value).format(DATE_FORMAT);
+        } catch (DateTimeParseException ex) {
+            return value;
+        }
+    }
+
+    private String formatTime(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalTime.parse(value).format(TIME_FORMAT);
+        } catch (DateTimeParseException ex) {
+            return value;
+        }
     }
 
     private void appendItem(StringBuilder sb, String label, String value) {

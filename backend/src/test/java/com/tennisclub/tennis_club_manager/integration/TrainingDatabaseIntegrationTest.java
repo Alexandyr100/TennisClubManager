@@ -8,10 +8,8 @@ import com.tennisclub.tennis_club_manager.training.group.GroupEnrollment;
 import com.tennisclub.tennis_club_manager.training.group.GroupEnrollmentRepository;
 import com.tennisclub.tennis_club_manager.training.group.GroupTraining;
 import com.tennisclub.tennis_club_manager.training.group.GroupTrainingRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservation;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlot;
-import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTraining;
+import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -31,10 +29,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
     private GroupEnrollmentRepository groupEnrollmentRepository;
 
     @Autowired
-    private IndividualTrainingSlotRepository individualSlotRepository;
-
-    @Autowired
-    private IndividualTrainingReservationRepository individualReservationRepository;
+    private IndividualTrainingRepository individualTrainingRepository;
 
     @Autowired
     private TransactionTemplate transactionTemplate;
@@ -131,13 +126,13 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test
-    void shouldSaveAndReadIndividualTrainingSlot() {
+    void shouldSaveAndReadIndividualTraining() {
         UUID clubId = insertClub("TC Test");
         UUID coachId = insertUser(clubId, "coach", "coach");
         LocalDate date = LocalDate.now().plusDays(2);
 
-        IndividualTrainingSlot saved = individualSlotRepository.saveAndFlush(
-                new IndividualTrainingSlot(
+        IndividualTraining saved = individualTrainingRepository.saveAndFlush(
+                new IndividualTraining(
                         clubId,
                         coachId,
                         date,
@@ -148,67 +143,102 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
 
         assertNotNull(saved.getId());
 
-        List<IndividualTrainingSlot> slots =
-                individualSlotRepository.findByClubIdAndCoachIdAndScheduledDateAndStatusOrderByStartTimeAsc(
+        List<IndividualTraining> slots =
+                individualTrainingRepository.findByClubIdAndCoachIdAndScheduledDateAndStatusOrderByStartTimeAsc(
                         clubId,
                         coachId,
                         date,
-                        IndividualTrainingSlot.SlotStatus.available
+                        IndividualTraining.TrainingStatus.available
                 );
 
         assertEquals(1, slots.size());
         assertEquals(saved.getId(), slots.get(0).getId());
-        assertEquals(IndividualTrainingSlot.SlotStatus.available, slots.get(0).getStatus());
+        assertEquals(IndividualTraining.TrainingStatus.available, slots.get(0).getStatus());
+        assertNull(slots.get(0).getPlayerId());
+        assertNotNull(slots.get(0).getCreatedAt());
+        assertEquals("available", jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_trainings WHERE id = ?", String.class, saved.getId()));
     }
 
     @Test
-    void shouldCreateAndCancelIndividualReservationAndAllowRebooking() {
+    void shouldBookReleaseAndRebookIndividualTrainingInOneRow() {
         UUID clubId = insertClub("TC Test");
         UUID coachId = insertUser(clubId, "coach", "coach");
         UUID player1 = insertUser(clubId, "player", "p1");
         UUID player2 = insertUser(clubId, "player", "p2");
+        LocalDate date = LocalDate.now().plusDays(5);
 
-        IndividualTrainingSlot slot = individualSlotRepository.saveAndFlush(
-                new IndividualTrainingSlot(
+        IndividualTraining training = individualTrainingRepository.saveAndFlush(
+                new IndividualTraining(
                         clubId,
                         coachId,
-                        LocalDate.now().plusDays(5),
+                        date,
                         LocalTime.of(16, 0),
                         LocalTime.of(17, 0)
                 )
         );
 
-        IndividualTrainingReservation reservation = individualReservationRepository.saveAndFlush(
-                new IndividualTrainingReservation(slot.getId(), player1)
+        training.book(player1);
+        training = individualTrainingRepository.saveAndFlush(training);
+
+        IndividualTraining booked = individualTrainingRepository.findById(training.getId()).orElseThrow();
+        assertEquals(IndividualTraining.TrainingStatus.booked, booked.getStatus());
+        assertEquals(player1, booked.getPlayerId());
+
+        booked.release();
+        individualTrainingRepository.saveAndFlush(booked);
+
+        IndividualTraining released = individualTrainingRepository.findById(training.getId()).orElseThrow();
+        assertEquals(IndividualTraining.TrainingStatus.available, released.getStatus());
+        assertNull(released.getPlayerId());
+
+        released.book(player2);
+        individualTrainingRepository.saveAndFlush(released);
+
+        assertEquals(1, individualTrainingRepository.findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                clubId,
+                player2,
+                date,
+                IndividualTraining.TrainingStatus.booked
+        ).size());
+        assertTrue(individualTrainingRepository.findByClubIdAndPlayerIdAndScheduledDateAndStatus(
+                clubId,
+                player1,
+                date,
+                IndividualTraining.TrainingStatus.booked
+        ).isEmpty());
+        assertEquals(1L, individualTrainingRepository.count());
+    }
+
+    @Test
+    void shouldSoftDeleteIndividualTraining() {
+        UUID clubId = insertClub("TC Test");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+
+        IndividualTraining training = individualTrainingRepository.saveAndFlush(
+                new IndividualTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(5),
+                        LocalTime.of(8, 0),
+                        LocalTime.of(9, 0)
+                )
         );
-        assertEquals(IndividualTrainingReservation.ReservationStatus.booked, reservation.getStatus());
-        assertNull(reservation.getCancelledAt());
 
-        reservation.cancel();
-        individualReservationRepository.saveAndFlush(reservation);
+        training.cancel();
+        individualTrainingRepository.saveAndFlush(training);
 
-        IndividualTrainingReservation reloaded =
-                individualReservationRepository.findById(reservation.getId()).orElseThrow();
-        assertEquals(IndividualTrainingReservation.ReservationStatus.cancelled, reloaded.getStatus());
-        assertNotNull(reloaded.getCancelledAt());
-
-        // Partial unique index must allow a new active reservation once the previous one is cancelled
-        IndividualTrainingReservation secondReservation = individualReservationRepository.saveAndFlush(
-                new IndividualTrainingReservation(slot.getId(), player2)
-        );
-        assertEquals(IndividualTrainingReservation.ReservationStatus.booked, secondReservation.getStatus());
-        assertTrue(individualReservationRepository.existsBySlotIdAndStatus(
-                slot.getId(),
-                IndividualTrainingReservation.ReservationStatus.booked
-        ));
+        assertEquals("cancelled", jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_trainings WHERE id = ?", String.class, training.getId()));
+        assertEquals(1L, individualTrainingRepository.count());
     }
 
     @Test
     void shouldEnforceForeignKeyConstraints() {
         UUID clubId = insertClub("TC Test");
         UUID playerId = insertUser(clubId, "player", "p1");
+        UUID coachId = insertUser(clubId, "coach", "coach");
         UUID nonExistentTrainingId = UUID.randomUUID();
-        UUID nonExistentSlotId = UUID.randomUUID();
 
         assertThrows(DataIntegrityViolationException.class, () ->
                 groupEnrollmentRepository.saveAndFlush(new GroupEnrollment(
@@ -219,10 +249,25 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                 ))
         );
 
+        IndividualTraining withUnknownPlayer = new IndividualTraining(
+                clubId,
+                coachId,
+                LocalDate.now().plusDays(2),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0)
+        );
+        withUnknownPlayer.book(UUID.randomUUID());
         assertThrows(DataIntegrityViolationException.class, () ->
-                individualReservationRepository.saveAndFlush(new IndividualTrainingReservation(
-                        nonExistentSlotId,
-                        playerId
+                individualTrainingRepository.saveAndFlush(withUnknownPlayer)
+        );
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                individualTrainingRepository.saveAndFlush(new IndividualTraining(
+                        clubId,
+                        UUID.randomUUID(),
+                        LocalDate.now().plusDays(2),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
                 ))
         );
 
@@ -262,7 +307,6 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                 null
         ));
 
-        // Second active enrollment (even as reserve) for same player + training must fail
         assertThrows(DataIntegrityViolationException.class, () ->
                 groupEnrollmentRepository.saveAndFlush(new GroupEnrollment(
                         training.getId(),
@@ -272,7 +316,6 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                 ))
         );
 
-        // After cancellation, re-enrolling must succeed
         first.cancel();
         groupEnrollmentRepository.saveAndFlush(first);
 
@@ -291,31 +334,34 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
     }
 
     @Test
-    void shouldEnforcePartialUniqueIndexOnActiveIndividualReservations() {
+    void shouldKeepPlayerConsistentWithIndividualTrainingStatus() {
         UUID clubId = insertClub("TC Test");
         UUID coachId = insertUser(clubId, "coach", "coach");
-        UUID player1 = insertUser(clubId, "player", "p1");
-        UUID player2 = insertUser(clubId, "player", "p2");
+        UUID playerId = insertUser(clubId, "player", "p1");
+        LocalDate date = LocalDate.now().plusDays(3);
 
-        IndividualTrainingSlot slot = individualSlotRepository.saveAndFlush(
-                new IndividualTrainingSlot(
-                        clubId,
-                        coachId,
-                        LocalDate.now().plusDays(3),
-                        LocalTime.of(10, 0),
-                        LocalTime.of(11, 0)
-                )
-        );
-
-        individualReservationRepository.saveAndFlush(
-                new IndividualTrainingReservation(slot.getId(), player1)
+        assertThrows(DataIntegrityViolationException.class, () ->
+                jdbcTemplate.update("""
+                        INSERT INTO individual_trainings (club_id, coach_id, player_id, scheduled_date, start_time, end_time, status)
+                        VALUES (?, ?, NULL, ?, '10:00', '11:00', 'booked')
+                        """, clubId, coachId, date)
         );
 
         assertThrows(DataIntegrityViolationException.class, () ->
-                individualReservationRepository.saveAndFlush(
-                        new IndividualTrainingReservation(slot.getId(), player2)
-                )
+                jdbcTemplate.update("""
+                        INSERT INTO individual_trainings (club_id, coach_id, player_id, scheduled_date, start_time, end_time, status)
+                        VALUES (?, ?, ?, ?, '10:00', '11:00', 'available')
+                        """, clubId, coachId, playerId, date)
         );
+
+        assertThrows(DataIntegrityViolationException.class, () ->
+                jdbcTemplate.update("""
+                        INSERT INTO individual_trainings (club_id, coach_id, player_id, scheduled_date, start_time, end_time, status)
+                        VALUES (?, ?, ?, ?, '10:00', '11:00', 'cancelled')
+                        """, clubId, coachId, playerId, date)
+        );
+
+        assertEquals(0L, individualTrainingRepository.count());
     }
 
     @Test
@@ -325,7 +371,6 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
         UUID playerId = insertUser(clubId, "player", "p1");
         LocalDate date = LocalDate.now().plusDays(3);
 
-        // Invalid time interval on group_trainings (end_time <= start_time)
         assertThrows(DataIntegrityViolationException.class, () ->
                 jdbcTemplate.update("""
                         INSERT INTO group_trainings (club_id, coach_id, scheduled_date, start_time, end_time, level, status)
@@ -333,15 +378,13 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                         """, clubId, coachId, date)
         );
 
-        // Invalid time interval on individual_training_slots (end_time == start_time)
         assertThrows(DataIntegrityViolationException.class, () ->
                 jdbcTemplate.update("""
-                        INSERT INTO individual_training_slots (club_id, coach_id, scheduled_date, start_time, end_time, status)
+                        INSERT INTO individual_trainings (club_id, coach_id, scheduled_date, start_time, end_time, status)
                         VALUES (?, ?, ?, '15:00', '15:00', 'available')
                         """, clubId, coachId, date)
         );
 
-        // Invalid queue_position on group_enrollments (main with non-null queue_position)
         GroupTraining training = groupTrainingRepository.saveAndFlush(
                 new GroupTraining(clubId, coachId, date, LocalTime.of(10, 0), LocalTime.of(11, 0), "Open")
         );
