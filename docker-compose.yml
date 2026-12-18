@@ -31,7 +31,7 @@ services:
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
-      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Tennis Club Platform}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Тенис клуб}
       BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-no-reply@tennisclub.local}
     ports:
       - "8080:8080"

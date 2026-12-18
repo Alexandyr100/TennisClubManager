@@ -32,7 +32,7 @@ public class NotificationTemplateRenderer {
         String html = "<p>" + greeting + "</p>"
                 + "<p>" + headline + "</p>"
                 + detailsHtml
-                + "<p>Поздрави,<br/>Tennis Club Platform</p>";
+                + "<p>Поздрави,<br/>Тенис клуб</p>";
 
         return new RenderedEmail(subject, html);
     }

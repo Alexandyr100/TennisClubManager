@@ -32,7 +32,7 @@ public class BrevoHttpApiClient implements BrevoApiClient {
             ObjectMapper objectMapper,
             @Value("${brevo.api-url:https://api.brevo.com/v3/smtp/email}") String apiUrl,
             @Value("${brevo.api-key:${BREVO_API_KEY:}}") String apiKey,
-            @Value("${brevo.sender-name:${BREVO_SENDER_NAME:Tennis Club Platform}}") String senderName,
+            @Value("${brevo.sender-name:${BREVO_SENDER_NAME:Тенис клуб}}") String senderName,
             @Value("${brevo.sender-email:${BREVO_SENDER_EMAIL:no-reply@tennisclub.local}}") String senderEmail,
             @Value("${brevo.timeout-seconds:10}") long timeoutSeconds
     ) {
