@@ -1,69 +1,107 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin | Tennis Club</title>
+    <title>Администрация | Тенис клуб</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+
     <link rel="stylesheet" href="mainPage.css">
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="admin-panel.css">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
+
 <body>
-<!-- needs js -->
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link" href="trainings.html">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link menu__link--active" href="admin-panel.html" aria-current="page">Admin</a>
-                <a class="menu__link" href="profile.html">Profile</a>
-            </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Admin Sample</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Club admin</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">Club admin</h1>
-                <p class="page-head__lead">Manage trainings, roles, results and the club location.</p>
+    <div class="layout">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[ИМЕ НА КЛУБА]</a>
+
+                <nav class="menu" aria-label="Основна навигация">
+                    <a class="menu__link" href="dashboard.html">Табло</a>
+                    <a class="menu__link" href="matches.html">Мачове</a>
+                    <a class="menu__link" href="ranking.html">Класиране</a>
+                    <a class="menu__link" href="trainings.html">Тренировки</a>
+                    <a class="menu__link" href="reservations.html">Моите резервации</a>
+                    <a class="menu__link menu__link--active" href="admin-panel.html"
+                        aria-current="page">Администрация</a>
+                    <a class="menu__link" href="profile.html">Профил</a>
+                </nav>
             </div>
-        </header>
-        <nav class="tabs" aria-label="Admin">
-            <a class="tab" href="admin-panel.html">Group trainings</a>
-            <a class="tab" href="admin-users.html">Users and roles</a>
-            <a class="tab" href="admin-results.html">Results to confirm</a>
-            <a class="tab" href="admin-club.html" aria-current="page">Club location</a>
-        </nav>
-        <div>
-            <section class="panel">
-                <p class="state">Search for the address, then drag the marker if it is not exactly right.</p>
-                <p class="form__error" role="alert" hidden=""></p>
-                <div class="toolbar">
-                    <div class="field field--grow">
-                        <label class="field__label" for="club-address">Address</label>
-                        <input id="club-address" class="field__input" type="text" value="Sample street 1, Sofia" placeholder="Street, city">
-                    </div>
-                    <button class="btn btn--outline" type="button">Search</button>
-                </div>
-                <div class="map map--large" aria-label="Club location map"></div>
+
+            <div class="sidebar__user">
+                <p class="sidebar__name">Примерен администратор</p>
+                <p class="sidebar__meta">Примерен клуб А (София) · Администратор на клуба</p>
+
+                <button class="sidebar__logout" id="logout-button" type="button">
+                    Изход
+                </button>
+            </div>
+        </aside>
+
+        <main class="main" id="app">
+            <header class="page-head">
                 <div>
-                    <button class="btn btn--primary" type="button">Save location</button>
+                    <h1 class="page-head__title">Администрация на клуба</h1>
+                    <p class="page-head__lead">Управлявай тренировките, ролите, резултатите и местоположението на
+                        клуба.</p>
                 </div>
-            </section>
-        </div>
-    </main>
-</div>
+            </header>
+
+            <nav class="tabs" aria-label="Административна навигация">
+                <a class="tab" href="admin-panel.html">Групови тренировки</a>
+                <a class="tab" href="admin-users.html">Потребители и роли</a>
+                <a class="tab" href="admin-results.html">Резултати за потвърждение</a>
+                <a class="tab" href="admin-club.html" aria-current="page">Местоположение на клуба</a>
+            </nav>
+
+            <div>
+                <section class="panel">
+                    <p class="state">
+                        Потърси адреса, след което премести маркера, ако местоположението не е точно.
+                    </p>
+
+                    <p class="form__error" id="club-error" role="alert" hidden></p>
+
+                    <div class="toolbar">
+                        <div class="field field--grow">
+                            <label class="field__label" for="club-address">Адрес</label>
+                            <input id="club-address" class="field__input" type="text" placeholder="Улица, град">
+                        </div>
+
+                        <button class="btn btn--outline" id="search-location" type="button">
+                            Търси
+                        </button>
+                    </div>
+
+                    <div class="map map--large" id="club-map" aria-label="Карта с местоположението на клуба"></div>
+
+                    <div>
+                        <button class="btn btn--primary" id="save-location" type="button">
+                            Запази местоположението
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/admin-club.js"></script>
 </body>
+
 </html>

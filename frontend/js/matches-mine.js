@@ -1,9 +1,8 @@
-
 const myMatchesList = document.getElementById('my-matches-list');
 const myMatchesMessage = document.getElementById('my-matches-message');
 
 function formatMatchDate(dateString) {
-    return new Date(`${dateString}T00:00:00`).toLocaleDateString('en-GB', {
+    return new Date(`${dateString}T00:00:00`).toLocaleDateString('bg-BG', {
         weekday: 'short',
         day: 'numeric',
         month: 'short'
@@ -19,7 +18,7 @@ function renderMyMatches() {
     );
 
     if (myMatches.length === 0) {
-        myMatchesMessage.textContent = 'You have no invitations or accepted matches yet.';
+        myMatchesMessage.textContent = 'Все още нямате покани или приети мачове.';
         myMatchesMessage.hidden = false;
         return;
     }
@@ -37,21 +36,30 @@ function renderMyMatches() {
         const isCreator = match.creatorId === mockCurrentUser.id;
 
         title.textContent = isCreator
-            ? `Your invitation`
-            : `vs. ${match.creatorName}`;
+            ? 'Твоята покана'
+            : `срещу ${match.creatorName}`;
 
         const details = document.createElement('p');
         details.className = 'rows__sub';
 
         const opponent = isCreator
-            ? (match.opponentName || 'Waiting for opponent')
+            ? (match.opponentName || 'Очаква се противник')
             : match.creatorName;
 
         details.textContent =
             `${opponent} · ${formatMatchDate(match.scheduledDate)} · ${match.scheduledTime} · ${match.level}`;
 
         const status = document.createElement('span');
-        status.textContent = match.status.replaceAll('_', ' ');
+
+        const statusTranslations = {
+            open: 'Отворена',
+            accepted: 'Приета',
+            pending_confirmation: 'Очаква потвърждение',
+            completed: 'Завършен',
+            cancelled: 'Отменен'
+        };
+
+        status.textContent = statusTranslations[match.status] || match.status.replaceAll('_', ' ');
         status.className = 'rows__sub';
 
         info.append(title, details, status);

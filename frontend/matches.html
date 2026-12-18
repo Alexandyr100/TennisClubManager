@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matches | Tennis Club</title>
+    <title>Мачове | Тенис клуб</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,20 +25,20 @@
             <div class="sidebar__top">
                 <a class="logo" href="dashboard.html">[CLUB NAME]</a>
 
-                <nav class="menu" aria-label="Main">
-                    <a class="menu__link" href="dashboard.html">Dashboard</a>
-                    <a class="menu__link menu__link--active" href="matches.html" aria-current="page">Matches</a>
-                    <a class="menu__link" href="ranking.html">Rankings</a>
-                    <a class="menu__link" href="trainings.html">Trainings</a>
-                    <a class="menu__link" href="reservations.html">My reservations</a>
-                    <a class="menu__link" href="profile.html">Profile</a>
+                <nav class="menu" aria-label="Основна навигация">
+                    <a class="menu__link" href="dashboard.html">Табло</a>
+                    <a class="menu__link menu__link--active" href="matches.html" aria-current="page">Мачове</a>
+                    <a class="menu__link" href="ranking.html">Класиране</a>
+                    <a class="menu__link" href="trainings.html">Тренировки</a>
+                    <a class="menu__link" href="reservations.html">Моите резервации</a>
+                    <a class="menu__link" href="profile.html">Профил</a>
                 </nav>
             </div>
 
             <div class="sidebar__user">
-                <p class="sidebar__name" id="sidebar-name">Loading...</p>
-                <p class="sidebar__meta" id="sidebar-meta">Loading...</p>
-                <button class="sidebar__logout" id="logout-button" type="button">Log out</button>
+                <p class="sidebar__name" id="sidebar-name">Зареждане...</p>
+                <p class="sidebar__meta" id="sidebar-meta">Зареждане...</p>
+                <button class="sidebar__logout" id="logout-button" type="button">Изход</button>
             </div>
         </aside>
 
@@ -46,26 +46,26 @@
 
             <header class="page-head">
                 <div>
-                    <h1 class="page-head__title">Matches</h1>
-                    <p class="page-head__lead">Play with other players from your club.</p>
+                    <h1 class="page-head__title">Мачове</h1>
+                    <p class="page-head__lead">Играйте с други играчи от вашия клуб.</p>
                 </div>
 
                 <button class="btn btn--primary" id="create-match-button" type="button">
-                    New invitation
+                    Нова покана
                 </button>
             </header>
 
-            <nav class="tabs" aria-label="Matches">
-                <a class="tab" href="matches.html" aria-current="page">Open invitations</a>
-                <a class="tab" href="matches-mine.html">My matches</a>
-                <a class="tab" href="matches-history.html">History</a>
+            <nav class="tabs" aria-label="Мачове">
+                <a class="tab" href="matches.html" aria-current="page">Отворени покани</a>
+                <a class="tab" href="matches-mine.html">Моите мачове</a>
+                <a class="tab" href="matches-history.html">История</a>
             </nav>
 
             <div>
                 <section class="panel">
 
                     <ul class="rows" id="open-invitations-list">
-                        <!-- Invitations will be loaded by JavaScript -->
+                        <!-- Поканите ще бъдат заредени чрез JavaScript -->
                     </ul>
 
                     <p id="matches-message" hidden></p>
@@ -76,33 +76,33 @@
         </main>
     </div>
 
-    <!-- NEW MATCH DIALOG -->
+    <!-- ДИАЛОГ ЗА НОВ МАЧ -->
     <dialog id="create-match-dialog" class="dialog">
         <form id="create-match-form" class="dialog__form">
 
-            <h2 class="dialog__title">New match invitation</h2>
+            <h2 class="dialog__title">Нова покана за мач</h2>
 
             <p class="dialog__text">
-                Choose when you would like to play and your playing level.
+                Изберете кога искате да играете и вашето ниво на игра.
             </p>
 
             <div class="field">
-                <label class="field__label" for="match-date">Date</label>
+                <label class="field__label" for="match-date">Дата</label>
                 <input class="field__input" type="date" id="match-date" name="scheduledDate" required>
             </div>
 
             <div class="field">
-                <label class="field__label" for="match-time">Time</label>
+                <label class="field__label" for="match-time">Час</label>
                 <input class="field__input" type="time" id="match-time" name="scheduledTime" required>
             </div>
 
             <div class="field">
-                <label class="field__label" for="match-level">Playing level</label>
+                <label class="field__label" for="match-level">Ниво на игра</label>
                 <select class="field__input field__select" id="match-level" name="level" required>
-                    <option value="">Select your level</option>
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
+                    <option value="">Изберете вашето ниво</option>
+                    <option value="Beginner">Начинаещи</option>
+                    <option value="Intermediate">Средно напреднали</option>
+                    <option value="Advanced">Напреднали</option>
                 </select>
             </div>
 
@@ -110,11 +110,11 @@
 
             <div class="dialog__actions">
                 <button type="button" class="btn" id="close-match-dialog">
-                    Cancel
+                    Отказ
                 </button>
 
                 <button type="submit" class="btn btn--primary" id="submit-match-button">
-                    Create invitation
+                    Създай покана
                 </button>
             </div>
 
@@ -124,7 +124,6 @@
     <script src="js/api.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/mock-matches.js"></script>
-    <script src="js/matches.js"></script>
 
 </body>
 

@@ -32,7 +32,7 @@
 .state--error { border: 1px solid var(--clay); color: var(--text); }
 .state--empty p, .state--error p { margin: 0; }
 
-/* ---------- Sidebar log out button ---------- */
+/*  Sidebar log out button  */
 .sidebar__logout {
   padding: 0;
   border: 0;

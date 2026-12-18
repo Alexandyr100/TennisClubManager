@@ -1,75 +1,85 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My reservations | Tennis Club</title>
+    <title>Моите резервации | Тенис клуб</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="mainPage.css">
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="reservations.css">
 </head>
+
 <body>
 
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link" href="trainings.html">Trainings</a>
-                <a class="menu__link menu__link--active" href="reservations.html" aria-current="page">My reservations</a>
-                <a class="menu__link" href="profile.html">Profile</a>
-            </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">My reservations</h1>
-                <p class="page-head__lead">Your group trainings and individual sessions.</p>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+                <nav class="menu" aria-label="Основна навигация">
+                    <a class="menu__link" href="dashboard.html">Табло</a>
+                    <a class="menu__link" href="matches.html">Мачове</a>
+                    <a class="menu__link" href="ranking.html">Класиране</a>
+                    <a class="menu__link" href="trainings.html">Тренировки</a>
+                    <a class="menu__link menu__link--active" href="reservations.html" aria-current="page">Моите
+                        резервации</a>
+                    <a class="menu__link" href="profile.html">Профил</a>
+                </nav>
             </div>
-            <a class="btn btn--primary" href="trainings.html">Find a training</a>
-        </header>
-        <div class="panels">
-            <section class="panel">
-                <h2 class="panel__title">UPCOMING</h2>
-                <ul class="rows">
-                    <li class="rows__item">
-                        <span class="rows__when">Sat 12 Dec, 18:00</span>
-                        <span class="rows__what">Group training · Coach Sample</span>
-                        <span class="badge badge--main">Main participant</span>
-                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">Mon 14 Dec, 18:00</span>
-                        <span class="rows__what">Individual session · Coach Sample</span>
-                        <span class="badge badge--main">Confirmed</span>
-                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
-                    </li>
-                    <li class="rows__item">
-                        <span class="rows__when">Wed 16 Dec, 10:00</span>
-                        <span class="rows__what">Group training · Coach Sample</span>
-                        <span class="badge badge--main">Main participant</span>
-                        <button class="btn btn--outline btn--small" type="button">Cancel</button>
-                    </li>
-                </ul>
-            </section>
-            <section class="panel">
-                <h2 class="panel__title">PAST AND CANCELLED</h2>
-                <p class="state">Nothing here yet.</p>
-            </section>
-        </div>
-    </main>
-</div>
+            <div class="sidebar__user">
+                <p class="sidebar__name">Тестов играч</p>
+                <p class="sidebar__meta">Примерен клуб A (София) · Играч</p>
+                <button class="sidebar__logout" id="logout-button" type="button">
+                    Изход
+                </button>
+            </div>
+        </aside>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Моите резервации</h1>
+                    <p class="page-head__lead">Вашите групови тренировки и индивидуални занимания.</p>
+                </div>
+                <a class="btn btn--primary" href="trainings.html">Намери тренировка</a>
+            </header>
+            <div class="panels">
+                <section class="panel">
+                    <h2 class="panel__title">ПРЕДСТОЯЩИ</h2>
+                    <ul class="rows">
+                        <li class="rows__item">
+                            <span class="rows__when">Съб., 12 декември, 18:00</span>
+                            <span class="rows__what">Групова тренировка · Примерен треньор</span>
+                            <span class="badge badge--main">Основен участник</span>
+                            <button class="btn btn--outline btn--small" type="button">Отмени</button>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">Пон., 14 декември, 18:00</span>
+                            <span class="rows__what">Индивидуална тренировка · Примерен треньор</span>
+                            <span class="badge badge--main">Потвърдена</span>
+                            <button class="btn btn--outline btn--small" type="button">Отмени</button>
+                        </li>
+                        <li class="rows__item">
+                            <span class="rows__when">Ср., 16 декември, 10:00</span>
+                            <span class="rows__what">Групова тренировка · Примерен треньор</span>
+                            <span class="badge badge--main">Основен участник</span>
+                            <button class="btn btn--outline btn--small" type="button">Отмени</button>
+                        </li>
+                    </ul>
+                </section>
+                <section class="panel">
+                    <h2 class="panel__title">МИНАЛИ И ОТМЕНЕНИ</h2>
+                    <p class="state">Все още няма записи.</p>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
 </body>
+
 </html>

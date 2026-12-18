@@ -12,7 +12,7 @@ const dateInput = document.getElementById('match-date');
 const timeInput = document.getElementById('match-time');
 const levelInput = document.getElementById('match-level');
 
-// Set the earliest selectable date to today.
+// Задаване на днешната дата като най-ранна възможна дата за избор.
 function getToday() {
     const today = new Date();
     const year = today.getFullYear();
@@ -24,7 +24,7 @@ function getToday() {
 
 dateInput.min = getToday();
 
-// Open and close the invitation dialog.
+// Отваряне и затваряне на прозореца за покана.
 createButton.addEventListener('click', () => {
     matchError.hidden = true;
     createDialog.showModal();
@@ -34,7 +34,7 @@ closeButton.addEventListener('click', () => {
     createDialog.close();
 });
 
-// Display messages.
+// Показване на съобщения.
 function showMessage(message) {
     matchesMessage.textContent = message;
     matchesMessage.hidden = false;
@@ -45,16 +45,16 @@ function showError(message) {
     matchError.hidden = false;
 }
 
-// Format date for display.
+// Форматиране на датата за показване.
 function formatMatchDate(dateString) {
-    return new Date(`${dateString}T00:00:00`).toLocaleDateString('en-GB', {
+    return new Date(`${dateString}T00:00:00`).toLocaleDateString('bg-BG', {
         weekday: 'short',
         day: 'numeric',
         month: 'short'
     });
 }
 
-// Render one invitation.
+// Създаване на HTML елемент за една покана.
 function createMatchElement(match) {
     const item = document.createElement('article');
     item.className = 'rows__item';
@@ -75,10 +75,10 @@ function createMatchElement(match) {
     acceptButton.className = 'btn btn--primary';
 
     if (match.status === 'accepted') {
-        acceptButton.textContent = 'Accepted';
+        acceptButton.textContent = 'Приета';
         acceptButton.disabled = true;
     } else {
-        acceptButton.textContent = 'Accept';
+        acceptButton.textContent = 'Приеми';
 
         acceptButton.addEventListener('click', () => {
             match.status = 'accepted';
@@ -88,7 +88,7 @@ function createMatchElement(match) {
             saveMockMatches();
 
             renderMatches();
-            showMessage('Mock invitation accepted!');
+            showMessage('Тестовата покана е приета успешно!');
         });
     }
 
@@ -97,14 +97,14 @@ function createMatchElement(match) {
     return item;
 }
 
-// Render all open invitations.
+// Показване на всички отворени покани.
 function renderMatches() {
     matchList.replaceChildren();
 
     const openMatches = mockMatches.filter(match => match.status === 'open');
 
     if (openMatches.length === 0) {
-        showMessage('There are currently no open invitations.');
+        showMessage('В момента няма отворени покани.');
         return;
     }
 
@@ -115,7 +115,7 @@ function renderMatches() {
     });
 }
 
-// Create a mock invitation.
+// Създаване на тестова покана.
 createForm.addEventListener('submit', event => {
     event.preventDefault();
 
@@ -126,12 +126,12 @@ createForm.addEventListener('submit', event => {
     const level = levelInput.value;
 
     if (!scheduledDate || !scheduledTime || !level) {
-        showError('Please complete all fields.');
+        showError('Моля, попълнете всички полета.');
         return;
     }
 
     if (scheduledDate < getToday()) {
-        showError('Please select a future date.');
+        showError('Моля, изберете бъдеща дата.');
         return;
     }
 
@@ -155,8 +155,8 @@ createForm.addEventListener('submit', event => {
     createDialog.close();
 
     renderMatches();
-    showMessage('Mock invitation created successfully!');
+    showMessage('Тестовата покана е създадена успешно!');
 });
 
-// Initial rendering.
+// Първоначално показване на мачовете.
 renderMatches();

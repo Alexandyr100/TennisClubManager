@@ -1,78 +1,87 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile | Tennis Club</title>
+    <title>Профил | Тенис клуб</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="mainPage.css">
     <link rel="stylesheet" href="dashboard.css">
     <link rel="stylesheet" href="profile.css">
 </head>
+
 <body>
 
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link" href="trainings.html">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link menu__link--active" href="profile.html" aria-current="page">Profile</a>
-            </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">Profile</h1>
-                <p class="page-head__lead">Your account details.</p>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+                <nav class="menu" aria-label="Основна навигация">
+                    <a class="menu__link" href="dashboard.html">Табло</a>
+                    <a class="menu__link" href="matches.html">Мачове</a>
+                    <a class="menu__link" href="ranking.html">Класиране</a>
+                    <a class="menu__link" href="trainings.html">Тренировки</a>
+                    <a class="menu__link" href="reservations.html">Моите резервации</a>
+                    <a class="menu__link menu__link--active" href="profile.html" aria-current="page">Профил</a>
+                </nav>
             </div>
-        </header>
-        <div class="panels">
+            <div class="sidebar__user">
+                <p class="sidebar__name">Тестов играч</p>
+                <p class="sidebar__meta">Примерен клуб A (София) · Играч</p>
+                <button class="sidebar__logout" id="logout-button" type="button">
+                    Изход
+                </button>
+            </div>
+        </aside>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Профил</h1>
+                    <p class="page-head__lead">Информация за вашия акаунт.</p>
+                </div>
+            </header>
+            <div class="panels">
+                <section class="panel">
+                    <h2 class="panel__title">ЛИЧНИ ДАННИ</h2>
+                    <dl class="details">
+                        <div class="details__row">
+                            <dt>Име</dt>
+                            <dd>Тестов играч</dd>
+                        </div>
+                        <div class="details__row">
+                            <dt>Имейл</dt>
+                            <dd>player@example.com</dd>
+                        </div>
+                        <div class="details__row">
+                            <dt>Клуб</dt>
+                            <dd>Примерен клуб A (София)</dd>
+                        </div>
+                        <div class="details__row">
+                            <dt>Роля</dt>
+                            <dd>Играч</dd>
+                        </div>
+                    </dl>
+                    <p class="state">Имате нужда от промяна? Свържете се с администратора на клуба.</p>
+                </section>
+                <section class="panel">
+                    <h2 class="panel__title">ВАШИЯТ КЛУБ</h2>
+                    <div class="map" aria-label="Карта с местоположението на клуба"></div>
+                </section>
+            </div>
             <section class="panel">
-                <h2 class="panel__title">PERSONAL DATA</h2>
-                <dl class="details">
-                    <div class="details__row">
-                        <dt>Name</dt>
-                        <dd>Test Player</dd>
-                    </div>
-                    <div class="details__row">
-                        <dt>Email</dt>
-                        <dd>player@example.com</dd>
-                    </div>
-                    <div class="details__row">
-                        <dt>Club</dt>
-                        <dd>Sample club A (Sofia)</dd>
-                    </div>
-                    <div class="details__row">
-                        <dt>Role</dt>
-                        <dd>Player</dd>
-                    </div>
-                </dl>
-                <p class="state">Need to change something? Ask your club admin.</p>
+                <h2 class="panel__title">ВАШИТЕ ДАННИ</h2>
+                <p class="state">Изтеглете всички данни, които съхраняваме за вас, като файл.</p>
+                <button class="btn btn--outline" type="button">Изтегли моите данни</button>
             </section>
-            <section class="panel">
-                <h2 class="panel__title">YOUR CLUB</h2>
-                <div class="map" aria-label="Club location map"></div>
-            </section>
-        </div>
-        <section class="panel">
-            <h2 class="panel__title">YOUR DATA</h2>
-            <p class="state">Download everything we store about you as a file.</p>
-            <button class="btn btn--outline" type="button">Download my data</button>
-        </section>
-    </main>
-</div>
+        </main>
+    </div>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
 </body>
+
 </html>

@@ -20,3 +20,9 @@ async function logoutUser() {
         alert('Could not log out. Please try again.');
     }
 }
+
+const logoutButton = document.getElementById('logout-button');
+
+if (logoutButton) {
+    logoutButton.addEventListener('click', logoutUser);
+}

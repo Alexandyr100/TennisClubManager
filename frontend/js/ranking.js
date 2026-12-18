@@ -27,12 +27,12 @@ async function loadRankings() {
         });
 
     } catch (error) {
-        console.error('Ranking error:', error);
+        console.error('Грешка при зареждане на класирането:', error);
 
         rankingBody.innerHTML = `
             <tr>
                 <td colspan="5">
-                    Could not load rankings.
+                    Класирането не може да бъде заредено.
                 </td>
             </tr>
         `;

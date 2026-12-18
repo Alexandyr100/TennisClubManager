@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ranking | Tennis Club</title>
+    <title>Класиране | Тенис клуб</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
@@ -21,43 +21,45 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar__top">
                 <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-                <nav class="menu" aria-label="Main">
-                    <a class="menu__link" href="dashboard.html">Dashboard</a>
-                    <a class="menu__link" href="matches.html">Matches</a>
-                    <a class="menu__link menu__link--active" href="ranking.html" aria-current="page">Rankings</a>
-                    <a class="menu__link" href="trainings.html">Trainings</a>
-                    <a class="menu__link" href="reservations.html">My reservations</a>
-                    <a class="menu__link" href="profile.html">Profile</a>
+                <nav class="menu" aria-label="Основна навигация">
+                    <a class="menu__link" href="dashboard.html">Табло</a>
+                    <a class="menu__link" href="matches.html">Мачове</a>
+                    <a class="menu__link menu__link--active" href="ranking.html" aria-current="page">Класиране</a>
+                    <a class="menu__link" href="trainings.html">Тренировки</a>
+                    <a class="menu__link" href="reservations.html">Моите резервации</a>
+                    <a class="menu__link" href="profile.html">Профил</a>
                 </nav>
             </div>
             <div class="sidebar__user">
-                <p class="sidebar__name">Test Player</p>
-                <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-                <button class="sidebar__logout" type="button">Log out</button>
+                <p class="sidebar__name">Тестов играч</p>
+                <p class="sidebar__meta">Примерен клуб A (София) · Играч</p>
+                <button class="sidebar__logout" id="logout-button" type="button">
+                    Изход
+                </button>
             </div>
         </aside>
         <main class="main" id="app">
             <header class="page-head">
                 <div>
-                    <h1 class="page-head__title">Club ranking</h1>
-                    <p class="page-head__lead">Sorted by rating. It updates after every confirmed match.</p>
+                    <h1 class="page-head__title">Класиране на клуба</h1>
+                    <p class="page-head__lead">Подредено по рейтинг. Класирането се обновява след всеки потвърден мач.</p>
                 </div>
             </header>
             <div class="table-wrap">
                 <table class="table">
-                    <caption class="sr-only">Club ranking</caption>
+                    <caption class="sr-only">Класиране на клуба</caption>
                     <thead>
                         <tr>
-                            <th scope="col">Place</th>
-                            <th scope="col">Player</th>
-                            <th scope="col">Rating</th>
-                            <th scope="col">Wins</th>
-                            <th scope="col">Losses</th>
+                            <th scope="col">Място</th>
+                            <th scope="col">Играч</th>
+                            <th scope="col">Рейтинг</th>
+                            <th scope="col">Победи</th>
+                            <th scope="col">Загуби</th>
                         </tr>
                     </thead>
                     <tbody id="ranking-body">
                         <tr>
-                            <td colspan="5">Loading rankings...</td>
+                            <td colspan="5">Зареждане на класирането...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -66,6 +68,7 @@
     </div>
     <script src="js/api.js"></script>
     <script src="js/ranking.js"></script>
+    <script src="js/auth.js"></script>
 </body>
 
 </html>

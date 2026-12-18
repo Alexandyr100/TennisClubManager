@@ -1,15 +1,18 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Log in | Tennis Club</title>
+    <title>Вход | Тенис клуб</title>
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
         rel="stylesheet">
+
     <link rel="stylesheet" href="mainPage.css">
     <link rel="stylesheet" href="login.css">
 </head>
@@ -21,7 +24,7 @@
             <a class="logo" href="mainPage.html">[CLUB NAME]</a>
 
             <div class="auth__brand-center">
-                <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Top-down tennis court illustration">
+                <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Илюстрация на тенис корт, поглед отгоре">
                     <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14" />
                     <g class="court__lines">
                         <rect x="30" y="30" width="240" height="340" />
@@ -33,40 +36,45 @@
                     <line class="court__net" x1="20" y1="200" x2="280" y2="200" />
                     <circle class="court__ball" cx="205" cy="150" r="14" />
                 </svg>
-                <p class="auth__tagline">Your club. Your trainings.</p>
+
+                <p class="auth__tagline">Твоят клуб. Твоите тренировки.</p>
             </div>
 
-            <p class="auth__note">Trainings, matches and rankings in one place.</p>
+            <p class="auth__note">Тренировки, мачове и класирания на едно място.</p>
         </aside>
 
         <main class="auth__panel">
             <form class="form" id="login-form">
+
                 <div>
-                    <h1 class="form__title">Welcome back</h1>
-                    <p class="form__lead">Log in to book trainings and follow your ranking.</p>
+                    <h1 class="form__title">Добре дошъл отново!</h1>
+                    <p class="form__lead">Влез в профила си, за да запазваш тренировки и да следиш класирането си.</p>
                 </div>
 
                 <p class="form__error" id="login-error" role="alert" hidden></p>
 
                 <div class="field">
-                    <label class="field__label" for="email">Email</label>
-                    <input class="field__input" id="email" name="email" type="email" placeholder="you@example.com"
-                        autocomplete="email" required>
+                    <label class="field__label" for="email">Имейл</label>
+                    <input class="field__input" id="email" name="email" type="email"
+                        placeholder="you@example.com" autocomplete="email" required>
                 </div>
 
                 <div class="field">
-                    <label class="field__label" for="password">Password</label>
+                    <label class="field__label" for="password">Парола</label>
                     <input class="field__input" id="password" name="password" type="password"
-                        placeholder="Your password" autocomplete="current-password" required>
+                        placeholder="Въведи паролата си" autocomplete="current-password" required>
                 </div>
 
-                <button class="btn btn--primary btn--block" type="submit">Log in</button>
+                <button class="btn btn--primary btn--block" type="submit">Вход</button>
 
-                <p class="form__alt">No account yet? <a class="form__link" href="register.html">Register</a></p>
+                <p class="form__alt">Все още нямаш профил? <a class="form__link" href="register.html">Регистрация</a></p>
+
             </form>
         </main>
 
     </div>
+
+    <script src="js/api.js"></script>
     <script src="js/login.js"></script>
 </body>
 

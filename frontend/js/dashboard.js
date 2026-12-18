@@ -1,19 +1,19 @@
 const mockDashboard = {
     user: {
-        firstName: 'Test',
-        lastName: 'Player',
-        club: 'Sample Club',
-        role: 'Club admin'
+        firstName: 'Тест',
+        lastName: 'Играч',
+        club: 'Примерен клуб',
+        role: 'Club coach'
     },
 
     nextTraining: {
-        date: 'Sat 19 Dec, 18:00',
-        info: 'Group training · Coach Sample'
+        date: 'Съб, 19 дек., 18:00',
+        info: 'Групова тренировка · Примерен треньор'
     },
 
     nextMatch: {
-        date: 'Tue 22 Dec, 10:00',
-        info: 'vs Maria Sample'
+        date: 'Вт, 22 дек., 10:00',
+        info: 'срещу Мария Примерова'
     },
 
     rating: 1016,
@@ -22,13 +22,13 @@ const mockDashboard = {
 
     upcoming: [
         {
-            date: 'Sat 19 Dec, 18:00',
-            description: 'Group training · Coach Sample',
+            date: 'Съб, 19 дек., 18:00',
+            description: 'Групова тренировка · Примерен треньор',
             status: 'Main participant'
         },
         {
-            date: 'Mon 21 Dec, 18:00',
-            description: 'Individual session · Coach Sample',
+            date: 'Пон, 21 дек., 18:00',
+            description: 'Индивидуална тренировка · Примерен треньор',
             status: 'Confirmed'
         }
     ],
@@ -36,34 +36,56 @@ const mockDashboard = {
     recentMatches: [
         {
             date: '01/12/2026',
-            opponent: 'Alex Sample',
+            opponent: 'Алекс Примеров',
             status: 'Confirmed'
         },
         {
             date: '24/11/2026',
-            opponent: 'Maria Sample',
+            opponent: 'Мария Примерова',
             status: 'Confirmed'
         },
         {
             date: '17/11/2026',
-            opponent: 'Ivan Sample',
+            opponent: 'Иван Примеров',
             status: 'Cancelled'
         }
     ]
 };
 
 
-// Update text
+// Превод на ролите и статусите за визуализация.
+function translateRole(role) {
+    const translations = {
+        'Club coach': 'Треньор на клуба',
+        'Club admin': 'Администратор на клуба',
+        'Player': 'Играч'
+    };
+
+    return translations[role] || role;
+}
+
+function translateStatus(status) {
+    const translations = {
+        'Main participant': 'Основен участник',
+        'Confirmed': 'Потвърден',
+        'Cancelled': 'Отменен'
+    };
+
+    return translations[status] || status;
+}
+
+
+// Обновяване на информацията в таблото.
 function loadDashboard(data) {
     document.getElementById('welcome-message').textContent =
-        `Welcome back, ${data.user.firstName}`;
+        `Добре дошъл/дошла отново, ${data.user.firstName}`;
 
     document.getElementById('sidebar-name').textContent =
         `${data.user.firstName} ${data.user.lastName}`;
 
     document.getElementById('sidebar-meta').textContent =
-        `${data.user.club} · ${data.user.role}`;
-    
+        `${data.user.club} · ${translateRole(data.user.role)}`;
+
     const adminTools = document.getElementById('admin-tools');
 
     const isAdmin = String(data.user.role || '')
@@ -88,17 +110,17 @@ function loadDashboard(data) {
         data.rating;
 
     document.getElementById('player-rank').textContent =
-        `Place in the club ranking: ${data.rank}`;
+        `Място в класирането на клуба: ${data.rank}`;
 
     document.getElementById('waiting-count').textContent =
-        `${data.waitingMatches} match${data.waitingMatches !== 1 ? 'es' : ''}`;
+        `${data.waitingMatches} ${data.waitingMatches !== 1 ? 'мачa' : 'мач'}`;
 
     renderUpcoming(data.upcoming);
     renderRecentMatches(data.recentMatches);
 }
 
 
-// Render upcoming
+// Показване на предстоящите събития.
 function renderUpcoming(items) {
     const list = document.getElementById('upcoming-list');
 
@@ -118,7 +140,7 @@ function renderUpcoming(items) {
 
         const badge = document.createElement('span');
         badge.className = 'badge badge--main';
-        badge.textContent = item.status;
+        badge.textContent = translateStatus(item.status);
 
         li.append(date, description, badge);
         list.appendChild(li);
@@ -126,7 +148,7 @@ function renderUpcoming(items) {
 }
 
 
-// Render recent
+// Показване на последните мачове.
 function renderRecentMatches(matches) {
     const list = document.getElementById('recent-matches-list');
 
@@ -142,14 +164,14 @@ function renderRecentMatches(matches) {
 
         const opponent = document.createElement('span');
         opponent.className = 'rows__what';
-        opponent.textContent = `vs ${match.opponent}`;
+        opponent.textContent = `срещу ${match.opponent}`;
 
         const badge = document.createElement('span');
         badge.className = match.status === 'Cancelled'
             ? 'badge badge--cancelled'
             : 'badge badge--main';
 
-        badge.textContent = match.status;
+        badge.textContent = translateStatus(match.status);
 
         li.append(date, opponent, badge);
         list.appendChild(li);
@@ -157,11 +179,7 @@ function renderRecentMatches(matches) {
 }
 
 
-// Initialize
+// Инициализация.
 document.addEventListener('DOMContentLoaded', () => {
     loadDashboard(mockDashboard);
-
-    const logoutButton = document.getElementById('logout-button');
-
-    logoutButton.addEventListener('click', logoutUser);
 });

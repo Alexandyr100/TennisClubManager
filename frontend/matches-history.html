@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Matches | Tennis Club</title>
+    <title>История на мачовете | Тенис клуб</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -12,56 +12,56 @@
     <link rel="stylesheet" href="matches.css">
 </head>
 <body>
-<!-- test data, must connect with js -->
+<!-- Тестови данни, трябва да бъдат свързани с JavaScript -->
 <div class="layout">
     <aside class="sidebar" id="sidebar">
         <div class="sidebar__top">
             <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link menu__link--active" href="matches.html" aria-current="page">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link" href="trainings.html">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link" href="profile.html">Profile</a>
+            <nav class="menu" aria-label="Основна навигация">
+                <a class="menu__link" href="dashboard.html">Табло</a>
+                <a class="menu__link" href="matches.html">Мачове</a>
+                <a class="menu__link" href="ranking.html">Класиране</a>
+                <a class="menu__link" href="trainings.html">Тренировки</a>
+                <a class="menu__link" href="reservations.html">Моите резервации</a>
+                <a class="menu__link" href="profile.html">Профил</a>
             </nav>
         </div>
         <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
+            <p class="sidebar__name">Тестов играч</p>
+            <p class="sidebar__meta">Примерен клуб A (София) · Играч</p>
+            <button class="sidebar__logout" type="button">Изход</button>
         </div>
     </aside>
     <main class="main" id="app">
         <header class="page-head">
             <div>
-                <h1 class="page-head__title">Matches</h1>
-                <p class="page-head__lead">Play with other players from your club.</p>
+                <h1 class="page-head__title">Мачове</h1>
+                <p class="page-head__lead">Играйте с други играчи от вашия клуб.</p>
             </div>
-            <button class="btn btn--primary" type="button">New invitation</button>
+            <button class="btn btn--primary" type="button">Нова покана</button>
         </header>
-        <nav class="tabs" aria-label="Matches">
-            <a class="tab" href="matches.html">Open invitations</a>
-            <a class="tab" href="matches-mine.html">My matches</a>
-            <a class="tab" href="matches-history.html" aria-current="page">History</a>
+        <nav class="tabs" aria-label="Мачове">
+            <a class="tab" href="matches.html">Отворени покани</a>
+            <a class="tab" href="matches-mine.html">Моите мачове</a>
+            <a class="tab" href="matches-history.html" aria-current="page">История</a>
         </nav>
         <div>
             <section class="panel">
                 <ul class="rows">
                     <li class="rows__item">
-                        <span class="rows__when">Tue 1 Dec, 18:00</span>
-                        <span class="rows__what">vs Alex Sample<span class="rows__sub">Intermediate · 6-2 6-1</span></span>
-                        <span class="badge badge--main">Confirmed</span>
+                        <span class="rows__when">Вт., 1 декември, 18:00</span>
+                        <span class="rows__what">срещу Алекс Примеров<span class="rows__sub">Средно напреднали · 6-2 6-1</span></span>
+                        <span class="badge badge--main">Потвърден</span>
                     </li>
                     <li class="rows__item">
-                        <span class="rows__when">Tue 24 Nov, 18:00</span>
-                        <span class="rows__what">vs Maria Sample<span class="rows__sub">Intermediate · 4-6 5-7</span></span>
-                        <span class="badge badge--main">Confirmed</span>
+                        <span class="rows__when">Вт., 24 ноември, 18:00</span>
+                        <span class="rows__what">срещу Мария Примерова<span class="rows__sub">Средно напреднали · 4-6 5-7</span></span>
+                        <span class="badge badge--main">Потвърден</span>
                     </li>
                     <li class="rows__item">
-                        <span class="rows__when">Tue 17 Nov, 18:00</span>
-                        <span class="rows__what">vs Ivan Sample<span class="rows__sub">Beginner</span></span>
-                        <span class="badge badge--cancelled">Cancelled</span>
+                        <span class="rows__when">Вт., 17 ноември, 18:00</span>
+                        <span class="rows__what">срещу Иван Примеров<span class="rows__sub">Начинаещи</span></span>
+                        <span class="badge badge--cancelled">Отменен</span>
                     </li>
                 </ul>
             </section>

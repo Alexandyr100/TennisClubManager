@@ -1,7 +1,7 @@
 const defaultMockMatches = [
     {
         id: 1,
-        creatorName: 'Daniel Petrov',
+        creatorName: 'Даниел Петров',
         creatorId: 'player-1',
         opponentName: null,
         opponentId: null,
@@ -12,7 +12,7 @@ const defaultMockMatches = [
     },
     {
         id: 2,
-        creatorName: 'Martin Ivanov',
+        creatorName: 'Мартин Иванов',
         creatorId: 'player-2',
         opponentName: null,
         opponentId: null,
@@ -23,7 +23,7 @@ const defaultMockMatches = [
     }
 ];
 
-// Load saved matches, or use the defaults.
+// Зареждане на запазените мачове или използване на примерните данни.
 let mockMatches;
 
 try {
@@ -37,7 +37,7 @@ try {
 
 const mockCurrentUser = {
     id: 'you',
-    name: 'You'
+    name: 'Ти'
 };
 
 let nextMatchId = Math.max(
@@ -45,7 +45,7 @@ let nextMatchId = Math.max(
     ...mockMatches.map(match => Number(match.id) || 0)
 ) + 1;
 
-// Save matches between page visits.
+// Запазване на мачовете между посещенията на страницата.
 function saveMockMatches() {
     localStorage.setItem('mockMatches', JSON.stringify(mockMatches));
 }

@@ -1,6 +1,6 @@
-
 const loginForm = document.getElementById('login-form');
 const loginError = document.getElementById('login-error');
+const loginButton = loginForm.querySelector('button[type="submit"]');
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -11,20 +11,29 @@ loginForm.addEventListener('submit', async (event) => {
     const password = document.getElementById('password').value;
 
     if (!email || !password) {
-        showLoginError('Please fill in all fields.');
+        showLoginError('Моля, попълнете всички полета.');
         return;
     }
 
+    loginButton.disabled = true;
+    loginButton.textContent = 'Влизане...';
+
     try {
-        // Backend integration here?
-        //endpoint?
+        await apiRequest('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+                email: email,
+                password: password
+            })
+        });
 
-        console.log('Login form validated:', email);
-
-        showLoginError('Login API integration is not connected yet.');
+        window.location.href = 'dashboard.html';
 
     } catch (error) {
         showLoginError(error.message);
+    } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = 'Вход';
     }
 });
 
