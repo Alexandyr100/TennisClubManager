@@ -23,6 +23,11 @@ import tennis_club_manager.training.TrainingActorLock;
 import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
 import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
 
+import tennis_club_manager.User;
+import tennis_club_manager.UserRepo;
+import tennis_club_manager.Role;
+import org.junit.jupiter.api.BeforeEach;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
 
@@ -41,6 +46,9 @@ class GroupTrainingServiceTest {
     @Mock
     private TrainingActorLock trainingActorLock;
 
+    @Mock
+    private UserRepo userRepo;
+
     @InjectMocks
     private GroupTrainingService service;
 
@@ -48,7 +56,6 @@ class GroupTrainingServiceTest {
     private final UUID trainingId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
 
-    // Създава валидна бъдеща тренировка
     private GroupTraining createFutureTraining() {
         return new GroupTraining(
                 clubId,
@@ -72,6 +79,18 @@ class GroupTrainingServiceTest {
         )).thenAnswer(invocation ->
                 invocation.getArgument(0)
         );
+    }
+
+    @BeforeEach
+    void setupValidCoach() {
+        User coach = User.builder()
+                .role(Role.coach)
+                .build();
+
+        lenient().when(userRepo.findByIdAndClubId(
+                any(UUID.class),
+                any(UUID.class)
+        )).thenReturn(Optional.of(coach));
     }
 
     @Test
@@ -1696,5 +1715,165 @@ class GroupTrainingServiceTest {
 
         verify(enrollmentRepository, never())
                 .save(any(GroupEnrollment.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithNonExistentCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithPlayerAsCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        User player = User.builder()
+                .role(Role.player)
+                .build();
+
+        doReturn(Optional.of(player))
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithCoachFromAnotherClub() {
+        UUID coachId = UUID.randomUUID();
+
+        // The coach is not found within the requested club.
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        verify(userRepo).findByIdAndClubId(
+                coachId,
+                clubId
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectUpdatingTrainingWithNonExistentCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        mockTraining(createFutureTraining());
+
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.updateGroupTraining(
+                        clubId,
+                        trainingId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectUpdatingTrainingWithPlayerAsCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        mockTraining(createFutureTraining());
+
+        User player = User.builder()
+                .role(Role.player)
+                .build();
+
+        doReturn(Optional.of(player))
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.updateGroupTraining(
+                        clubId,
+                        trainingId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
     }
 }

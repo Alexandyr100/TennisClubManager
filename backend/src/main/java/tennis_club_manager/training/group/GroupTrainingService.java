@@ -21,6 +21,10 @@ import tennis_club_manager.training.individual.IndividualTrainingReservationRepo
 
 import tennis_club_manager.training.TrainingActorLock;
 
+import tennis_club_manager.User;
+import tennis_club_manager.UserRepo;
+import tennis_club_manager.Role;
+
 @Service
 public class GroupTrainingService {
 
@@ -29,6 +33,8 @@ public class GroupTrainingService {
     private final IndividualTrainingSlotRepository individualSlotRepository;
     private final IndividualTrainingReservationRepository individualReservationRepository;
     private final TrainingActorLock trainingActorLock;
+    private final UserRepo userRepo;
+
 
     private static final Set<GroupEnrollment.EnrollmentStatus>
             ACTIVE_STATUSES = Set.of(
@@ -41,13 +47,15 @@ public class GroupTrainingService {
             GroupEnrollmentRepository enrollmentRepository,
             IndividualTrainingSlotRepository individualSlotRepository,
             IndividualTrainingReservationRepository individualReservationRepository,
-            TrainingActorLock trainingActorLock
+            TrainingActorLock trainingActorLock,
+            UserRepo userRepo
     ) {
         this.trainingRepository = trainingRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.individualSlotRepository = individualSlotRepository;
         this.individualReservationRepository = individualReservationRepository;
         this.trainingActorLock = trainingActorLock;
+        this.userRepo = userRepo;
     }
 
     @Transactional
@@ -303,6 +311,23 @@ public class GroupTrainingService {
         enrollmentRepository.saveAll(reserves);
     }
 
+    private void validateCoach(UUID clubId, UUID coachId) {
+
+        User coach = userRepo.findByIdAndClubId(
+                coachId,
+                clubId
+        ).orElseThrow(() ->
+                new IllegalArgumentException(
+                        "Coach not found in this club"
+                )
+        );
+
+        if (coach.getRole() != Role.coach) {
+            throw new IllegalArgumentException(
+                    "Selected user is not a coach"
+            );
+        }
+    }
 
     @Transactional
     public GroupTraining createGroupTraining(
@@ -322,6 +347,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(level);
 
         trainingActorLock.lockClub(clubId);
+        validateCoach(clubId, coachId);
         trainingActorLock.lockCoach(coachId);
 
         GroupTraining training = new GroupTraining(
@@ -480,6 +506,8 @@ public class GroupTrainingService {
                     "Training must be in the future"
             );
         }
+
+        validateCoach(clubId, coachId);
 
         List<GroupTraining> existingTrainings =
                 trainingRepository

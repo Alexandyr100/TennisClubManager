@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest {
 
     private static final long TIMEOUT_SECONDS = 15;
@@ -427,5 +429,163 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
     }
 
     private record ConcurrentRunResult(int successCount, int failureCount, List<Throwable> failures) {
+    }
+
+    @Test
+    void test7_cannotCreateGroupTrainingWithCoachFromAnotherClub() {
+        UUID firstClubId = insertClub("TC Coach Validation A");
+        UUID secondClubId = insertClub("TC Coach Validation B");
+
+        UUID coachId = insertUser(
+                secondClubId,
+                "coach",
+                "foreignCoach"
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.createGroupTraining(
+                        firstClubId,
+                        coachId,
+                        LocalDate.now().plusDays(10),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void test8_cannotCreateGroupTrainingWithPlayerAsCoach() {
+        UUID clubId = insertClub("TC Coach Role Validation");
+
+        UUID playerId = insertUser(
+                clubId,
+                "player",
+                "notACoach"
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.createGroupTraining(
+                        clubId,
+                        playerId,
+                        LocalDate.now().plusDays(10),
+                        LocalTime.of(12, 0),
+                        LocalTime.of(13, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void test9_cannotUpdateGroupTrainingWithCoachFromAnotherClub() {
+        UUID clubId = insertClub("TC Coach Update A");
+        UUID otherClubId = insertClub("TC Coach Update B");
+
+        UUID originalCoachId = insertUser(
+                clubId, "coach", "originalCoach"
+        );
+
+        UUID foreignCoachId = insertUser(
+                otherClubId, "coach", "foreignUpdateCoach"
+        );
+
+        LocalDate date = LocalDate.now().plusDays(12);
+
+        GroupTraining training =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        originalCoachId,
+                        date,
+                        LocalTime.of(9, 0),
+                        LocalTime.of(10, 0),
+                        "BEGINNER"
+                );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        foreignCoachId,
+                        date,
+                        LocalTime.of(11, 0),
+                        LocalTime.of(12, 0),
+                        "INTERMEDIATE"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        GroupTraining unchanged = groupTrainingRepository
+                .findByIdAndClubId(training.getId(), clubId)
+                .orElseThrow();
+
+        assertEquals(originalCoachId, unchanged.getCoachId());
+        assertEquals(LocalTime.of(9, 0), unchanged.getStartTime());
+    }
+
+    @Test
+    void test10_cannotUpdateGroupTrainingWithPlayerAsCoach() {
+        UUID clubId = insertClub("TC Coach Update Role");
+
+        UUID coachId = insertUser(
+                clubId, "coach", "validUpdateCoach"
+        );
+
+        UUID playerId = insertUser(
+                clubId, "player", "invalidUpdateCoach"
+        );
+
+        LocalDate date = LocalDate.now().plusDays(13);
+
+        GroupTraining training =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        playerId,
+                        date,
+                        LocalTime.of(12, 0),
+                        LocalTime.of(13, 0),
+                        "INTERMEDIATE"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        GroupTraining unchanged = groupTrainingRepository
+                .findByIdAndClubId(training.getId(), clubId)
+                .orElseThrow();
+
+        assertEquals(coachId, unchanged.getCoachId());
+        assertEquals(LocalTime.of(10, 0), unchanged.getStartTime());
     }
 }
