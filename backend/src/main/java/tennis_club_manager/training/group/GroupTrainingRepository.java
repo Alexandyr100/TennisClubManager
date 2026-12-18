@@ -48,5 +48,14 @@ public interface GroupTrainingRepository
             @Param("id") UUID id,
             @Param("clubId") UUID clubId
     );
+
+    List<GroupTraining>
+    findByClubIdAndScheduledDateBetweenAndStatusOrderByScheduledDateAscStartTimeAsc(
+            UUID clubId,
+            LocalDate startDate,
+            LocalDate endDate,
+            GroupTraining.TrainingStatus status
+    );
+
 }
 

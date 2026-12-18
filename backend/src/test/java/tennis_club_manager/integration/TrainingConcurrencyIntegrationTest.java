@@ -132,7 +132,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
 
         assertEquals(4L, mainCount, "Main capacity must never exceed 4");
         assertEquals(1, reserves.size(), "Second concurrent player must be placed as reserve");
-        assertEquals(1, reserves.get(0).getQueuePosition());
+        assertEquals(1, reserves.getFirst().getQueuePosition());
     }
 
     // Test 3 — Overlapping reservations for the same player (individual + group)
@@ -587,5 +587,133 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
 
         assertEquals(coachId, unchanged.getCoachId());
         assertEquals(LocalTime.of(10, 0), unchanged.getStartTime());
+    }
+
+    @Test
+    void test11_groupTrainingDateRangeFiltering() {
+        UUID clubId = insertClub("TC Listing Range A");
+        UUID otherClubId = insertClub("TC Listing Range B");
+
+        UUID coachId = insertUser(
+                clubId, "coach", "rangeCoach"
+        );
+
+        UUID otherCoachId = insertUser(
+                otherClubId, "coach", "otherRangeCoach"
+        );
+
+        LocalDate startDate = LocalDate.now().plusDays(20);
+        LocalDate endDate = startDate.plusDays(5);
+
+        GroupTraining firstTraining =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        startDate,
+                        LocalTime.of(9, 0),
+                        LocalTime.of(10, 0),
+                        "BEGINNER"
+                );
+
+        GroupTraining lastTraining =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        endDate,
+                        LocalTime.of(15, 0),
+                        LocalTime.of(16, 0),
+                        "INTERMEDIATE"
+                );
+
+        groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        startDate.minusDays(1),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+        );
+
+         groupTrainingService.createGroupTraining(
+                clubId,
+                coachId,
+                endDate.plusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        GroupTraining cancelledTraining =
+                groupTrainingService.createGroupTraining(
+                 clubId,
+                 coachId,
+                 startDate.plusDays(2),
+                 LocalTime.of(11, 0),
+                 LocalTime.of(12, 0),
+                 "BEGINNER"
+                );
+
+        groupTrainingService.cancelGroupTraining(
+                clubId,
+                cancelledTraining.getId()
+        );
+
+
+        GroupTraining savedCancelledTraining =
+                groupTrainingRepository.findByIdAndClubId(
+                        cancelledTraining.getId(),
+                        clubId
+                ).orElseThrow();
+
+        assertEquals(
+                GroupTraining.TrainingStatus.cancelled,
+                savedCancelledTraining.getStatus(),
+                "Cancelled training must have cancelled status in the database"
+        );
+
+        groupTrainingService.createGroupTraining(
+                otherClubId,
+                otherCoachId,
+                startDate.plusDays(3),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        var result =
+                groupTrainingService
+                        .getDetailedScheduledTrainingsByDateRange(
+                                clubId,
+                                startDate,
+                                endDate
+                        );
+
+        assertEquals(2, result.size());
+
+        assertEquals(
+                firstTraining.getId(),
+                result.get(0).id()
+        );
+
+        assertEquals(
+                lastTraining.getId(),
+                result.get(1).id()
+        );
+
+        assertTrue(result.stream().allMatch(
+                training -> clubId.equals(training.clubId())
+        ));
+
+        assertTrue(result.stream().allMatch(
+                training ->
+                        training.status()
+                                == GroupTraining.TrainingStatus.scheduled
+        ));
+
+        assertNotNull(result.getFirst().coachFirstName());
+        assertNotNull(result.getFirst().coachLastName());
+
+        assertEquals(0L, result.getFirst().mainPlayersCount());
+        assertEquals(0L, result.getFirst().reservePlayersCount());
     }
 }

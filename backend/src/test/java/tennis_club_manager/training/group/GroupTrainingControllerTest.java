@@ -1,4 +1,3 @@
-
 package tennis_club_manager.training.group;
 
 import org.junit.jupiter.api.Test;
@@ -970,6 +969,7 @@ class GroupTrainingControllerTest {
     void shouldReturnScheduledTrainingsForPlayer() {
 
         LocalDate date = LocalDate.now().plusDays(30);
+        UUID playerId = UUID.randomUUID();
 
         GroupTraining first = new GroupTraining(
                 clubId,
@@ -989,14 +989,19 @@ class GroupTrainingControllerTest {
                 "INTERMEDIATE"
         );
 
-        when(trainingService.getScheduledTrainingsByDate(
-                clubId, date
-        )).thenReturn(List.of(first, second));
+        when(trainingService.getDetailedScheduledTrainingsByDate(
+                clubId,
+                date,
+                playerId
+        )).thenReturn(List.of(
+                GroupTrainingResponse.from(first),
+                GroupTrainingResponse.from(second)
+        ));
 
         ResponseEntity<List<GroupTrainingResponse>> response =
                 controller.getScheduledTrainings(
                         date,
-                        playerAuthentication(UUID.randomUUID())
+                        playerAuthentication(playerId)
                 );
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -1014,7 +1019,11 @@ class GroupTrainingControllerTest {
         );
 
         verify(trainingService)
-                .getScheduledTrainingsByDate(clubId, date);
+                .getDetailedScheduledTrainingsByDate(
+                        clubId,
+                        date,
+                        playerId
+                );
     }
 
     @Test
@@ -1022,7 +1031,7 @@ class GroupTrainingControllerTest {
 
         LocalDate date = LocalDate.now().plusDays(30);
 
-        when(trainingService.getScheduledTrainingsByDate(
+        when(trainingService.getDetailedScheduledTrainingsByDate(
                 clubId, date
         )).thenReturn(List.of());
 
@@ -1035,8 +1044,9 @@ class GroupTrainingControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
 
+
         verify(trainingService)
-                .getScheduledTrainingsByDate(clubId, date);
+                .getDetailedScheduledTrainingsByDate(clubId, date);
     }
 
     @Test
@@ -1044,7 +1054,7 @@ class GroupTrainingControllerTest {
 
         LocalDate date = LocalDate.now().plusDays(30);
 
-        when(trainingService.getScheduledTrainingsByDate(
+        when(trainingService.getDetailedScheduledTrainingsByDate(
                 clubId, date
         )).thenReturn(List.of());
 
@@ -1057,22 +1067,25 @@ class GroupTrainingControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
 
         verify(trainingService)
-                .getScheduledTrainingsByDate(clubId, date);
+                .getDetailedScheduledTrainingsByDate(clubId, date);
     }
 
     @Test
     void shouldReturnEmptyListWhenNoTrainings() {
 
         LocalDate date = LocalDate.now().plusDays(30);
+        UUID playerId = UUID.randomUUID();
 
-        when(trainingService.getScheduledTrainingsByDate(
-                clubId, date
+        when(trainingService.getDetailedScheduledTrainingsByDate(
+                clubId,
+                date,
+                playerId
         )).thenReturn(List.of());
 
         ResponseEntity<List<GroupTrainingResponse>> response =
                 controller.getScheduledTrainings(
                         date,
-                        playerAuthentication(UUID.randomUUID())
+                        playerAuthentication(playerId)
                 );
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -1403,5 +1416,71 @@ class GroupTrainingControllerTest {
         verify(trainingService).cancelEnrollment(
                 clubId, trainingId, playerId
         );
+    }
+
+    @Test
+    void shouldReturnReserveStatusAndPositionForAuthenticatedPlayer() {
+        UUID playerId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(30);
+
+        GroupTraining training = new GroupTraining(
+                clubId,
+                coachId,
+                date,
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        GroupTrainingResponse detailedResponse =
+                GroupTrainingResponse.from(
+                        training,
+                        "Ivan",
+                        "Petrov",
+                        4L,
+                        2L,
+                        GroupEnrollment.EnrollmentStatus.reserve,
+                        2
+                );
+
+        when(trainingService.getDetailedScheduledTrainingsByDate(
+                clubId,
+                date,
+                playerId
+        )).thenReturn(List.of(detailedResponse));
+
+        ResponseEntity<List<GroupTrainingResponse>> response =
+                controller.getScheduledTrainings(
+                        date,
+                        playerAuthentication(playerId)
+                );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(1, response.getBody().size());
+
+        GroupTrainingResponse result = response.getBody().get(0);
+
+        assertEquals("Ivan", result.coachFirstName());
+        assertEquals("Petrov", result.coachLastName());
+
+        assertEquals(4L, result.mainPlayersCount());
+        assertEquals(2L, result.reservePlayersCount());
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                result.myEnrollmentStatus()
+        );
+
+        assertEquals(2, result.myReservePosition());
+
+        verify(trainingService).getDetailedScheduledTrainingsByDate(
+                clubId,
+                date,
+                playerId
+        );
+
+        verify(trainingService, never())
+                .getDetailedScheduledTrainingsByDate(clubId, date);
     }
 }

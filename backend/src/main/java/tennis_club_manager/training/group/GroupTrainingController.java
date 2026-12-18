@@ -1,4 +1,3 @@
-
 package tennis_club_manager.training.group;
 
 import jakarta.validation.Valid;
@@ -67,7 +66,6 @@ public class GroupTrainingController {
             );
         }
     }
-
 
     @PostMapping("/{id}/enroll")
     public ResponseEntity<GroupEnrollmentResponse> enroll(
@@ -341,23 +339,129 @@ public class GroupTrainingController {
             LocalDate date,
             Authentication authentication
     ) {
-
         UUID clubId = requireAuthenticatedClubId(
                 authentication
         );
 
-        List<GroupTraining> trainings =
-                trainingService.getScheduledTrainingsByDate(
-                        clubId,
-                        date
+        boolean isPlayer = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        "ROLE_PLAYER".equals(
+                                authority.getAuthority()
+                        )
                 );
 
-        List<GroupTrainingResponse> response =
-                trainings.stream()
-                        .map(GroupTrainingResponse::from)
-                        .toList();
+        List<GroupTrainingResponse> response;
+
+        if (isPlayer) {
+            TrainingPrincipal principal =
+                    (TrainingPrincipal) authentication.getPrincipal();
+
+            UUID playerId = principal.getUserId();
+
+            response =
+                    trainingService.getDetailedScheduledTrainingsByDate(
+                            clubId,
+                            date,
+                            playerId
+                    );
+        } else {
+            response =
+                    trainingService.getDetailedScheduledTrainingsByDate(
+                            clubId,
+                            date
+                    );
+        }
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/range")
+    public ResponseEntity<List<GroupTrainingResponse>>
+    getScheduledTrainingsByDateRange(
+            @RequestParam("startDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate startDate,
+
+            @RequestParam("endDate")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate endDate,
+
+            Authentication authentication
+    ) {
+        UUID clubId = requireAuthenticatedClubId(authentication);
+
+        if (endDate.isBefore(startDate)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "End date must not be before start date"
+            );
+        }
+
+        boolean isPlayer = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        "ROLE_PLAYER".equals(authority.getAuthority())
+                );
+
+        List<GroupTrainingResponse> response;
+
+        if (isPlayer) {
+            TrainingPrincipal principal =
+                    (TrainingPrincipal) authentication.getPrincipal();
+
+            UUID playerId = principal.getUserId();
+
+            if (playerId == null) {
+                throw new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Player identity required"
+                );
+            }
+
+            response =
+                    trainingService.getDetailedScheduledTrainingsByDateRange(
+                            clubId,
+                            startDate,
+                            endDate,
+                            playerId
+                    );
+        } else {
+            response =
+                    trainingService.getDetailedScheduledTrainingsByDateRange(
+                            clubId,
+                            startDate,
+                            endDate
+                    );
+        }
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{id}/participants")
+    public ResponseEntity<GroupTrainingParticipantsResponse>
+    getParticipants(
+            @PathVariable("id") UUID trainingId,
+            Authentication authentication
+    ) {
+        UUID clubId = requireAuthenticatedClubId(authentication);
+
+        try {
+            GroupTrainingParticipantsResponse response =
+                    trainingService.getParticipants(
+                            clubId,
+                            trainingId
+                    );
+
+            return ResponseEntity.ok(response);
+
+        } catch (GroupTrainingNotFoundException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    exception.getMessage(),
+                    exception
+            );
+        }
     }
 
     private UUID requireAuthenticatedClubId(
@@ -379,12 +483,9 @@ public class GroupTrainingController {
                 .anyMatch(authority -> {
                     String role = authority.getAuthority();
 
-                    return role.equals("ROLE_PLAYER")
-                            || role.equals("ROLE_COACH")
-                            || role.equals("ROLE_ADMIN")
-                            || role.equals("PLAYER")
-                            || role.equals("COACH")
-                            || role.equals("ADMIN");
+                    return "ROLE_PLAYER".equals(role)
+                            || "ROLE_COACH".equals(role)
+                            || "ROLE_ADMIN".equals(role);
                 });
 
         if (!hasAllowedRole) {
@@ -399,49 +500,19 @@ public class GroupTrainingController {
 
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "Training user context is not configured"
+                    "Invalid authentication principal"
             );
         }
 
-        if (principal.getUserId() == null
-                || principal.getClubId() == null) {
+        UUID clubId = principal.getClubId();
 
+        if (clubId == null) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,
-                    "User or club context is missing"
+                    "Club context required"
             );
         }
 
-        return principal.getClubId();
+        return clubId;
     }
-
-
-    @GetMapping("/{id}/participants")
-    public ResponseEntity<GroupTrainingParticipantsResponse>
-    getParticipants(
-            @PathVariable("id") UUID trainingId,
-            Authentication authentication
-    ) {
-        UUID clubId = requireAuthenticatedClubId(
-                authentication
-        );
-
-        try {
-            GroupTrainingParticipantsResponse response =
-                    trainingService.getParticipants(
-                            clubId,
-                            trainingId
-                    );
-
-            return ResponseEntity.ok(response);
-
-        } catch (GroupTrainingNotFoundException exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    exception.getMessage(),
-                    exception
-            );
-        }
-    }
-
 }
