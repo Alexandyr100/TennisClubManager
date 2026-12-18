@@ -27,6 +27,14 @@ public class MatchPlayerAdapter implements MatchPlayerPort {
     }
 
     @Override
+    @Transactional
+    public List<PlayerSummary> findByIdsAndClubIdForUpdate(List<UUID> playerIds, UUID clubId) {
+        return userRepo.findByIdsAndClubIdForUpdate(playerIds, clubId).stream()
+                .map(this::toSummary)
+                .toList();
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<PlayerSummary> findPlayersByClubIdOrderByEloDesc(UUID clubId) {
         return userRepo.findByClubId(clubId).stream()
@@ -40,7 +48,7 @@ public class MatchPlayerAdapter implements MatchPlayerPort {
     @Transactional
     public void updateEloRating(UUID playerId, UUID clubId, int newEloRating) {
         User user = userRepo.findByIdAndClubId(playerId, clubId)
-                .orElseThrow(() -> MatchException.notFound("Играчът не е намерен в този клуб."));
+                .orElseThrow(() -> MatchException.notFound("Player not found in this club."));
         user.setEloRating(newEloRating);
         userRepo.save(user);
     }
