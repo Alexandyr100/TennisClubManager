@@ -30,7 +30,7 @@
 
 /*  Tables  */
 .table-wrap { overflow-x: auto; padding: 8px 24px; background: var(--surface); border-radius: var(--radius); }
-.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 15px; }
 
 .table th {
   padding: 16px 12px 12px 0;

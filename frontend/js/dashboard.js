@@ -3,7 +3,7 @@ const mockDashboard = {
         firstName: 'Test',
         lastName: 'Player',
         club: 'Sample Club',
-        role: 'Player'
+        role: 'Club admin'
     },
 
     nextTraining: {
@@ -63,6 +63,14 @@ function loadDashboard(data) {
 
     document.getElementById('sidebar-meta').textContent =
         `${data.user.club} · ${data.user.role}`;
+    
+    const adminTools = document.getElementById('admin-tools');
+
+    const isAdmin = String(data.user.role || '')
+        .toLowerCase()
+        .includes('admin');
+
+    adminTools.hidden = !isAdmin;
 
     document.getElementById('next-training-date').textContent =
         data.nextTraining.date;
