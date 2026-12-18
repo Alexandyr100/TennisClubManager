@@ -4,13 +4,14 @@ import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import tennis_club_manager.training.TrainingPrincipal;
 
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 @Getter
-public class CustomUserDetails implements UserDetails {
+public class CustomUserDetails implements UserDetails, TrainingPrincipal {
     private final UUID userId;
     private final UUID clubId;
     private final String email;
