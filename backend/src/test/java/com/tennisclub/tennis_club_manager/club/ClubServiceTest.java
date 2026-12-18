@@ -95,6 +95,29 @@ class ClubServiceTest {
     }
 
     @Test
+    void updateClubLocationKeepsCoordinatesWithoutGeocodingWhenAddressIsUnchanged() {
+        UUID clubId = UUID.randomUUID();
+        Club club = new Club("ТК Пловдив", "бул. Марица 12, Пловдив", 42.15, 24.75);
+        club.setId(clubId);
+
+        when(clubRepository.findById(clubId)).thenReturn(Optional.of(club));
+        when(clubRepository.save(any(Club.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ClubDto updated = clubService.updateClubLocation(
+                clubId,
+                "admin",
+                "  бул. Марица 12, Пловдив  ",
+                null,
+                null
+        );
+
+        assertEquals("бул. Марица 12, Пловдив", updated.address());
+        assertEquals(42.15, updated.latitude());
+        assertEquals(24.75, updated.longitude());
+        verify(geocodingService, never()).geocodeAddress(any());
+    }
+
+    @Test
     void updateClubLocationSavesAddressGracefullyWhenGeocodingFails() {
         UUID clubId = UUID.randomUUID();
         Club club = new Club("ТК Пловдив", "Стар адрес", 42.0, 24.0);

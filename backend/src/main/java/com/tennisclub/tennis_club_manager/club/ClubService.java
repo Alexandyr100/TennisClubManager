@@ -63,6 +63,7 @@ public class ClubService {
         Club club = clubRepository.findById(clubId)
                 .orElseThrow(() -> ClubException.notFound("Клубът не е намерен."));
 
+        boolean addressChanged = !normalizedAddress.equals(club.getAddress());
         club.setAddress(normalizedAddress);
 
         if (latitude != null) {
@@ -74,7 +75,7 @@ public class ClubService {
             }
             club.setLatitude(coords.latitude());
             club.setLongitude(coords.longitude());
-        } else {
+        } else if (addressChanged) {
             Optional<GeoCoordinates> geocoded = geocodingService.geocodeAddress(normalizedAddress);
             if (geocoded.isPresent()) {
                 club.setLatitude(geocoded.get().latitude());
