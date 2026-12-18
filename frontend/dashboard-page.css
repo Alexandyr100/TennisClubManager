@@ -44,3 +44,71 @@
 @media (max-width: 768px) {
   .sidebar__user { display: flex; }
 }
+
+/* Admin dashboard tools */
+
+.admin-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.admin-tools[hidden] {
+    display: none;
+}
+
+.admin-tools__title {
+    margin: 0;
+    font: 600 12px var(--font-body);
+    letter-spacing: 0.1em;
+    color: var(--accent);
+}
+
+.admin-tools__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.admin-tool {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--divider);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--text);
+    transition: 0.2s ease;
+}
+
+.admin-tool:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+}
+
+.admin-tool h3 {
+    margin: 0;
+    font: 700 26px var(--font-display);
+}
+
+.admin-tool p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.admin-tool span {
+    margin-top: 8px;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .admin-tools__grid {
+        grid-template-columns: 1fr;
+    }
+}

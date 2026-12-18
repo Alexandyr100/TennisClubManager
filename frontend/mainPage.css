@@ -13,6 +13,8 @@
   --page-pad: max(32px, calc((100% - 1440px) / 2));
   --radius: 14px;
   --radius-btn: 10px;
+
+  --divider: #243750;
 }
 
 *,
@@ -68,17 +70,6 @@ a {
 
 .btn--small {
   padding: 10px 20px;
-}
-
-.btn--primary {
-  background: var(--accent);
-  color: var(--bg);
-}
-
-.btn--outline {
-  border-color: var(--outline);
-  color: var(--text);
-  background: transparent;
 }
 
 /*Header Part*/

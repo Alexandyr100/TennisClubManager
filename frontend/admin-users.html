@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | Tennis Club</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="admin-panel.css">
+</head>
+
+<body>
+    <!-- needs js -->
+    <div class="layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+                <nav class="menu" aria-label="Main">
+                    <a class="menu__link" href="dashboard.html">Dashboard</a>
+                    <a class="menu__link" href="matches.html">Matches</a>
+                    <a class="menu__link" href="ranking.html">Rankings</a>
+                    <a class="menu__link" href="trainings.html">Trainings</a>
+                    <a class="menu__link" href="reservations.html">My reservations</a>
+                    <a class="menu__link menu__link--active" href="admin-panel.html" aria-current="page">Admin</a>
+                    <a class="menu__link" href="profile.html">Profile</a>
+                </nav>
+            </div>
+            <div class="sidebar__user">
+                <p class="sidebar__name">Admin Sample</p>
+                <p class="sidebar__meta">Sample club A (Sofia) · Club admin</p>
+                <button class="sidebar__logout" type="button">Log out</button>
+            </div>
+        </aside>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Club admin</h1>
+                    <p class="page-head__lead">Manage trainings, roles, results and the club location.</p>
+                </div>
+            </header>
+            <nav class="tabs" aria-label="Admin">
+                <a class="tab" href="admin-panel.html">Group trainings</a>
+                <a class="tab" href="admin-users.html" aria-current="page">Users and roles</a>
+                <a class="tab" href="admin-results.html">Results to confirm</a>
+                <a class="tab" href="admin-club.html">Club location</a>
+            </nav>
+            <div>
+                <p class="state">New users start as players. Change a role here.</p>
+                <div class="table-wrap">
+                    <table class="table">
+                        <caption class="sr-only">Users in the club</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Role</th>
+                                <th scope="col"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Test Player</td>
+                                <td>player@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Test Player">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Coach Sample</td>
+                                <td>coach@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Coach Sample">
+                                        <option value="PLAYER">Player</option>
+                                        <option value="COACH" selected="">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Admin Sample</td>
+                                <td>admin@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Admin Sample">
+                                        <option value="PLAYER">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN" selected="">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Alex Sample</td>
+                                <td>player4@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Alex Sample">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Maria Sample</td>
+                                <td>player5@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Maria Sample">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Ivan Sample</td>
+                                <td>player6@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Ivan Sample">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Nina Sample</td>
+                                <td>player7@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Nina Sample">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Petar Sample</td>
+                                <td>player8@example.com</td>
+                                <td><select class="field__input field__select table__select"
+                                        aria-label="Role for Petar Sample">
+                                        <option value="PLAYER" selected="">Player</option>
+                                        <option value="COACH">Coach</option>
+                                        <option value="ADMIN">Club admin</option>
+                                    </select></td>
+                                <td>
+                                    <div class="table__actions">
+                                        <button class="btn btn--primary btn--small" type="button">Save</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>
