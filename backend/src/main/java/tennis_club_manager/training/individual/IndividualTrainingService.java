@@ -153,8 +153,9 @@ public class IndividualTrainingService {
 
         IndividualTrainingSlot slot = slotRepository
                 .findByIdAndClubIdForUpdate(slotId, clubId)
+
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new IndividualTrainingNotFoundException(
                                 "Training slot not found"
                         )
                 );

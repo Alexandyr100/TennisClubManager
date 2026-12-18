@@ -473,16 +473,14 @@ class GroupTrainingControllerTest {
     }
 
     @Test
-    void shouldRejectCancellationWithoutEnrollment() {
+    void shouldReturnNotFoundWhenCancellingWithoutEnrollment() {
 
         UUID trainingId = UUID.randomUUID();
         UUID playerId = UUID.randomUUID();
 
         when(trainingService.cancelEnrollment(
                 clubId, trainingId, playerId
-        )).thenThrow(new IllegalArgumentException(
-                "Active enrollment not found"
-        ));
+        )).thenThrow(new GroupEnrollmentNotFoundException());
 
         ResponseStatusException exception =
                 assertThrows(
@@ -494,7 +492,7 @@ class GroupTrainingControllerTest {
                 );
 
         assertEquals(
-                HttpStatus.BAD_REQUEST,
+                HttpStatus.NOT_FOUND,
                 exception.getStatusCode()
         );
     }
@@ -1353,5 +1351,57 @@ class GroupTrainingControllerTest {
         verifyNoInteractions(trainingService);
     }
 
+    @Test
+    void shouldReturnNotFoundWhenEnrollingMissingTraining() {
+        UUID trainingId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
 
+        when(trainingService.enrollPlayer(
+                clubId, trainingId, playerId
+        )).thenThrow(new GroupTrainingNotFoundException());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.enroll(
+                        trainingId,
+                        playerAuthentication(playerId)
+                )
+        );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatusCode()
+        );
+
+        verify(trainingService).enrollPlayer(
+                clubId, trainingId, playerId
+        );
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenCancellingEnrollmentForMissingTraining() {
+        UUID trainingId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+
+        when(trainingService.cancelEnrollment(
+                clubId, trainingId, playerId
+        )).thenThrow(new GroupTrainingNotFoundException());
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> controller.cancelEnrollment(
+                        trainingId,
+                        playerAuthentication(playerId)
+                )
+        );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatusCode()
+        );
+
+        verify(trainingService).cancelEnrollment(
+                clubId, trainingId, playerId
+        );
+    }
 }

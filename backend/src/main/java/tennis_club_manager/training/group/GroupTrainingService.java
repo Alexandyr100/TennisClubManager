@@ -66,11 +66,8 @@ public class GroupTrainingService {
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(trainingId, clubId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Training not found"
-                        )
-                );
+                .orElseThrow(GroupTrainingNotFoundException::new);
+
 
         if (training.getStatus()
                 != GroupTraining.TrainingStatus.scheduled) {
@@ -219,11 +216,7 @@ public class GroupTrainingService {
                         playerId,
                         ACTIVE_STATUSES
                 )
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Active enrollment not found"
-                        )
-                );
+                .orElseThrow(GroupEnrollmentNotFoundException::new);
 
         boolean wasMain = enrollment.getStatus()
                 == GroupEnrollment.EnrollmentStatus.main;

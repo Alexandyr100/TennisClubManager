@@ -89,6 +89,13 @@ public class GroupTrainingController {
                     GroupEnrollmentResponse.from(enrollment)
             );
 
+        } catch (GroupTrainingNotFoundException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    exception.getMessage(),
+                    exception
+            );
+
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -125,6 +132,15 @@ public class GroupTrainingController {
 
             return ResponseEntity.ok(
                     GroupEnrollmentResponse.from(enrollment)
+            );
+
+        } catch (GroupTrainingNotFoundException |
+                 GroupEnrollmentNotFoundException exception) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    exception.getMessage(),
+                    exception
             );
 
         } catch (IllegalArgumentException exception) {
