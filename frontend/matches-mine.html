@@ -1,0 +1,74 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Matches | Tennis Club</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="mainPage.css">
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="matches.css">
+</head>
+
+<body>
+    <div class="layout">
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar__top">
+                <a class="logo" href="dashboard.html">[CLUB NAME]</a>
+
+                <nav class="menu" aria-label="Main">
+                    <a class="menu__link" href="dashboard.html">Dashboard</a>
+                    <a class="menu__link menu__link--active" href="matches.html" aria-current="page">Matches</a>
+                    <a class="menu__link" href="ranking.html">Rankings</a>
+                    <a class="menu__link" href="trainings.html">Trainings</a>
+                    <a class="menu__link" href="reservations.html">My reservations</a>
+                    <a class="menu__link" href="profile.html">Profile</a>
+                </nav>
+            </div>
+
+            <div class="sidebar__user">
+                <p class="sidebar__name" id="sidebar-name">Loading...</p>
+                <p class="sidebar__meta" id="sidebar-meta">Loading...</p>
+                <button class="sidebar__logout" id="logout-button" type="button">Log out</button>
+            </div>
+        </aside>
+
+        <main class="main" id="app">
+
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">My Matches</h1>
+                    <p class="page-head__lead">Manage your invitations and accepted matches.</p>
+                </div>
+            </header>
+
+            <nav class="tabs" aria-label="Matches">
+                <a class="tab" href="matches.html">Open invitations</a>
+                <a class="tab" href="matches-mine.html" aria-current="page">My matches</a>
+                <a class="tab" href="matches-history.html">History</a>
+            </nav>
+
+            <section class="panel">
+                <ul class="rows" id="my-matches-list"></ul>
+                <p id="my-matches-message" hidden></p>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/mock-matches.js"></script>
+    <script src="js/matches-mine.js"></script>
+</body>
+
+</html>
