@@ -120,6 +120,14 @@ public class GroupTrainingService {
                         Math.toIntExact(reserveCount)
                 );
 
+        if (reserveCount > 0
+                && placement == GroupTrainingCapacityPolicy.Placement.MAIN) {
+
+            placement = GroupTrainingCapacityPolicy.choosePlacement(
+                    4,
+                    Math.toIntExact(reserveCount)
+            );
+        }
 
         if (placement == GroupTrainingCapacityPolicy.Placement.MAIN) {
             ensureNoOverlappingMainTraining(
@@ -193,6 +201,17 @@ public class GroupTrainingService {
                 .orElseThrow(
                         GroupTrainingNotFoundException::new
                 );
+
+        LocalDateTime startDateTime = LocalDateTime.of(
+                training.getScheduledDate(),
+                training.getStartTime()
+        );
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Cannot cancel enrollment for a training that has already started"
+            );
+        }
 
         GroupEnrollment enrollment = enrollmentRepository
                 .findByGroupTrainingIdAndPlayerIdAndStatusIn(
@@ -391,6 +410,16 @@ public class GroupTrainingService {
                         GroupTrainingNotFoundException::new
                 );
 
+        LocalDateTime startDateTime = LocalDateTime.of(
+                training.getScheduledDate(),
+                training.getStartTime()
+        );
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Cannot cancel a training that has already started"
+            );
+        }
 
         training.cancel();
 

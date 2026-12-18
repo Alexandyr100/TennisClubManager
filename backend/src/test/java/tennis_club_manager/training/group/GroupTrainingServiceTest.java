@@ -1597,4 +1597,104 @@ class GroupTrainingServiceTest {
                 .saveAndFlush(reserve);
     }
 
+    @Test
+    void shouldNotBypassExistingReservesWhenMainSpotIsEmpty() {
+        mockTraining(createFutureTraining());
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.main
+        )).thenReturn(3L);
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.reserve
+        )).thenReturn(2L);
+
+        mockSave();
+
+        GroupEnrollment result = service.enrollPlayer(
+                clubId, trainingId, playerId
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                result.getStatus()
+        );
+        assertEquals(3, result.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectCancellationOfEnrollmentAfterTrainingStarted() {
+        GroupTraining pastTraining = new GroupTraining(
+                clubId,
+                UUID.randomUUID(),
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        mockTraining(pastTraining);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.cancelEnrollment(
+                        clubId, trainingId, playerId
+                )
+        );
+
+        verifyNoInteractions(enrollmentRepository);
+    }
+
+    @Test
+    void shouldRejectCancellationOfPastGroupTraining() {
+        GroupTraining pastTraining = new GroupTraining(
+                clubId,
+                UUID.randomUUID(),
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        mockTraining(pastTraining);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.cancelGroupTraining(
+                        clubId, trainingId
+                )
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectNewPlayerWhenReserveQueueIsFull() {
+        mockTraining(createFutureTraining());
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.main
+        )).thenReturn(3L);
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.reserve
+        )).thenReturn(4L);
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> service.enrollPlayer(
+                        clubId,
+                        trainingId,
+                        playerId
+                )
+        );
+
+        assertEquals("Training is full", exception.getMessage());
+
+        verify(enrollmentRepository, never())
+                .save(any(GroupEnrollment.class));
+    }
 }
