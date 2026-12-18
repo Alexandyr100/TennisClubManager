@@ -48,6 +48,11 @@ public class BrevoHttpApiClient implements BrevoApiClient {
     }
 
     @Override
+    public boolean isConfigured() {
+        return !apiKey.isEmpty();
+    }
+
+    @Override
     public boolean sendEmail(String recipientEmail, String recipientName, String subject, String htmlContent) {
         if (apiKey.isEmpty()) {
             log.warn("BREVO_API_KEY is not configured; keeping email notification pending for retry");

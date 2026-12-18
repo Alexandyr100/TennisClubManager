@@ -8,7 +8,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -38,6 +40,7 @@ class EmailDispatchWorkerTest {
         repository = mock(EmailNotificationRepository.class);
         recipientPort = mock(NotificationRecipientPort.class);
         brevoApiClient = mock(BrevoApiClient.class);
+        when(brevoApiClient.isConfigured()).thenReturn(true);
         worker = new EmailDispatchWorker(
                 repository,
                 recipientPort,
@@ -123,6 +126,37 @@ class EmailDispatchWorkerTest {
         assertEquals(NotificationStatus.failed, notification.getStatus());
         assertEquals(3, notification.getRetryCount());
         verify(repository).save(notification);
+    }
+
+    @Test
+    void leavesNotificationsUntouchedWhileBrevoKeyIsMissing() {
+        when(brevoApiClient.isConfigured()).thenReturn(false);
+
+        worker.dispatchPendingNotifications();
+
+        verifyNoInteractions(repository, recipientPort);
+        verify(brevoApiClient, never()).sendEmail(anyString(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void oneBrokenNotificationDoesNotStopTheRest() {
+        UUID clubId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        EmailNotification broken = new EmailNotification(clubId, userId, NotificationEventType.MATCH_ACCEPTED, Map.of());
+        EmailNotification healthy = new EmailNotification(clubId, userId, NotificationEventType.MATCH_CONFIRMED, Map.of());
+
+        when(repository.findByStatusAndRetryCountLessThanOrderByCreatedAtAsc(NotificationStatus.pending, 3))
+                .thenReturn(List.of(broken, healthy));
+        when(recipientPort.findRecipient(userId, clubId))
+                .thenReturn(Optional.of(new RecipientInfo(userId, "player@example.com", "Иван Петров", "ТК Хасково")));
+        when(brevoApiClient.sendEmail(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(true);
+        when(repository.save(broken)).thenThrow(new IllegalStateException("database unavailable"));
+
+        worker.dispatchPendingNotifications();
+
+        assertEquals(NotificationStatus.sent, healthy.getStatus());
+        verify(repository).save(healthy);
     }
 
     @Test

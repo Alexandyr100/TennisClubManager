@@ -43,7 +43,7 @@ class BrevoHttpApiClientTest {
                 new ObjectMapper(),
                 apiUrl,
                 "test-brevo-key",
-                "Tennis Club Platform",
+                "Тенис клуб",
                 "no-reply@tennisclub.local",
                 5
         );
@@ -59,6 +59,7 @@ class BrevoHttpApiClientTest {
         assertEquals("test-brevo-key", capturedApiKey.get());
         assertTrue(capturedBody.get().contains("player@example.com"));
         assertTrue(capturedBody.get().contains("no-reply@tennisclub.local"));
+        assertTrue(capturedBody.get().contains("Тенис клуб"));
         assertTrue(capturedBody.get().contains("Потвърдено място"));
     }
 
@@ -76,7 +77,7 @@ class BrevoHttpApiClientTest {
                 new ObjectMapper(),
                 apiUrl,
                 "test-brevo-key",
-                "Tennis Club Platform",
+                "Тенис клуб",
                 "no-reply@tennisclub.local",
                 5
         );
@@ -90,11 +91,26 @@ class BrevoHttpApiClientTest {
                 new ObjectMapper(),
                 "http://127.0.0.1:1/v3/smtp/email",
                 "",
-                "Tennis Club Platform",
+                "Тенис клуб",
                 "no-reply@tennisclub.local",
                 5
         );
 
+        assertFalse(client.isConfigured());
         assertFalse(client.sendEmail("player@example.com", "Иван", "Тема", "<p>Текст</p>"));
+    }
+
+    @Test
+    void isConfiguredWhenApiKeyIsPresent() {
+        BrevoHttpApiClient client = new BrevoHttpApiClient(
+                new ObjectMapper(),
+                "http://127.0.0.1:1/v3/smtp/email",
+                " test-key ",
+                "Тенис клуб",
+                "no-reply@tennisclub.local",
+                5
+        );
+
+        assertTrue(client.isConfigured());
     }
 }

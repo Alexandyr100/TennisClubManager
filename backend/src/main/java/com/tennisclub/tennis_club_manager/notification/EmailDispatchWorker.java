@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,7 @@ public class EmailDispatchWorker {
     private final NotificationTemplateRenderer templateRenderer;
     private final BrevoApiClient brevoApiClient;
     private final Clock clock;
+    private final AtomicBoolean missingKeyReported = new AtomicBoolean(false);
 
     @Autowired
     public EmailDispatchWorker(
@@ -54,13 +56,24 @@ public class EmailDispatchWorker {
     }
 
     @Scheduled(fixedDelayString = "${notifications.dispatch.fixed-delay-ms:10000}")
-    @Transactional
     public void dispatchPendingNotifications() {
+        if (!brevoApiClient.isConfigured()) {
+            if (missingKeyReported.compareAndSet(false, true)) {
+                log.warn("BREVO_API_KEY is not configured; email notifications stay pending until it is set");
+            }
+            return;
+        }
+        missingKeyReported.set(false);
+
         List<EmailNotification> pending = notificationRepository
                 .findByStatusAndRetryCountLessThanOrderByCreatedAtAsc(NotificationStatus.pending, MAX_RETRIES);
 
         for (EmailNotification notification : pending) {
-            processNotification(notification);
+            try {
+                processNotification(notification);
+            } catch (RuntimeException ex) {
+                log.warn("Could not dispatch email notification {}: {}", notification.getId(), ex.getMessage());
+            }
         }
     }
 
