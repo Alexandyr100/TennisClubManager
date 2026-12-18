@@ -1,7 +1,7 @@
 /* Player dashboard. Needs mainPage.css token*/
 :root {
   --bg-deep: #0B1422;
-  --divider: #243750;
+  
 }
 
 /* Layout: sidebar + main */
@@ -174,7 +174,6 @@
   .sidebar { width: auto; padding: 24px; gap: 16px; }
   .sidebar__top { gap: 16px; }
   .menu { flex-direction: row; flex-wrap: wrap; }
-  .sidebar__user { display: none; }
   .main { padding: 24px; }
   .page-head__title { font-size: 40px; }
   .rows__when { flex-basis: 100%; }
