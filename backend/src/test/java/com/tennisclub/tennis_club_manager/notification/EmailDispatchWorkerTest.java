@@ -13,7 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
@@ -68,7 +68,7 @@ class EmailDispatchWorkerTest {
         worker.dispatchPendingNotifications();
 
         assertEquals(NotificationStatus.sent, notification.getStatus());
-        assertEquals(OffsetDateTime.ofInstant(FIXED_NOW, ZoneOffset.UTC), notification.getSentAt());
+        assertEquals(LocalDateTime.ofInstant(FIXED_NOW, ZoneOffset.UTC), notification.getSentAt());
         assertEquals(0, notification.getRetryCount());
         verify(repository).save(notification);
     }
@@ -180,7 +180,7 @@ class EmailDispatchWorkerTest {
 
     @Test
     void cleanupDeletesSentNotificationsOlderThanThirtyDays() {
-        OffsetDateTime expectedCutoff = OffsetDateTime.ofInstant(FIXED_NOW, ZoneOffset.UTC).minusDays(30);
+        LocalDateTime expectedCutoff = LocalDateTime.ofInstant(FIXED_NOW, ZoneOffset.UTC).minusDays(30);
         when(repository.deleteByStatusAndSentAtBefore(NotificationStatus.sent, expectedCutoff))
                 .thenReturn(5L);
 

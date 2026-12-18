@@ -1,7 +1,7 @@
 package com.tennisclub.tennis_club_manager.notification;
 
 import java.time.Clock;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -67,7 +67,7 @@ public class EmailDispatchWorker {
     @Scheduled(cron = "${notifications.cleanup.cron:0 0 3 * * *}")
     @Transactional
     public long cleanupOldSentNotifications() {
-        OffsetDateTime cutoff = OffsetDateTime.now(clock).minusDays(SENT_RETENTION_DAYS);
+        LocalDateTime cutoff = LocalDateTime.now(clock).minusDays(SENT_RETENTION_DAYS);
         long deleted = notificationRepository.deleteByStatusAndSentAtBefore(NotificationStatus.sent, cutoff);
         if (deleted > 0) {
             log.info("Deleted {} sent email notifications older than {} days", deleted, SENT_RETENTION_DAYS);
@@ -104,7 +104,7 @@ public class EmailDispatchWorker {
         );
 
         if (delivered) {
-            notification.markSent(OffsetDateTime.now(clock));
+            notification.markSent(LocalDateTime.now(clock));
         } else {
             notification.recordFailure(MAX_RETRIES);
         }

@@ -2,9 +2,11 @@ CREATE TYPE user_role AS ENUM ('player', 'coach', 'admin');
 
 CREATE TYPE match_status AS ENUM ('open', 'accepted', 'pending_confirmation', 'completed', 'cancelled');
 
+CREATE TYPE enrollment_status AS ENUM ('main', 'reserve', 'cancelled');
+
 CREATE TYPE group_training_status AS ENUM ('scheduled', 'cancelled');
 
-CREATE TYPE enrollment_status AS ENUM ('main', 'reserve', 'cancelled');
+CREATE TYPE individual_training_status AS ENUM ('available', 'booked', 'cancelled');
 
 CREATE TYPE notification_status AS ENUM ('pending', 'sent', 'failed');
 
@@ -15,7 +17,7 @@ CREATE TABLE clubs (
     latitude double precision,
     longitude double precision,
     owner_id uuid,
-    created_at timestamptz NOT NULL DEFAULT now(),
+    created_at timestamp NOT NULL DEFAULT now(),
     CONSTRAINT chk_clubs_latitude CHECK (latitude IS NULL OR (latitude >= -90 AND latitude <= 90)),
     CONSTRAINT chk_clubs_longitude CHECK (longitude IS NULL OR (longitude >= -180 AND longitude <= 180))
 );
@@ -30,8 +32,8 @@ CREATE TABLE users (
     password_hash varchar(255) NOT NULL,
     role user_role NOT NULL DEFAULT 'player',
     elo_rating integer NOT NULL DEFAULT 1000,
-    privacy_consent_at timestamptz NOT NULL DEFAULT now(),
-    created_at timestamptz NOT NULL DEFAULT now()
+    privacy_consent_at timestamp NOT NULL DEFAULT now(),
+    created_at timestamp NOT NULL DEFAULT now()
 );
 
 ALTER TABLE clubs
@@ -50,7 +52,7 @@ CREATE TABLE matches (
     score varchar(50),
     winner_id uuid REFERENCES users(id),
     confirmed_by_admin_id uuid REFERENCES users(id),
-    created_at timestamptz NOT NULL DEFAULT now(),
+    created_at timestamp NOT NULL DEFAULT now(),
     CONSTRAINT chk_matches_distinct_players CHECK (opponent_id IS NULL OR opponent_id <> creator_id),
     CONSTRAINT chk_matches_valid_winner CHECK (winner_id IS NULL OR winner_id IN (creator_id, opponent_id))
 );
@@ -81,30 +83,20 @@ CREATE TABLE group_enrollments (
     )
 );
 
-CREATE TABLE individual_training_slots (
+CREATE TABLE individual_trainings (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     club_id uuid NOT NULL REFERENCES clubs(id),
     coach_id uuid NOT NULL REFERENCES users(id),
+    player_id uuid REFERENCES users(id),
     scheduled_date date NOT NULL,
     start_time time NOT NULL,
     end_time time NOT NULL,
-    status varchar(20) NOT NULL DEFAULT 'available',
+    status individual_training_status NOT NULL DEFAULT 'available',
     created_at timestamp NOT NULL DEFAULT now(),
-    CONSTRAINT chk_individual_training_slots_time CHECK (end_time > start_time),
-    CONSTRAINT chk_individual_training_slots_status CHECK (status IN ('available', 'booked', 'cancelled'))
-);
-
-CREATE TABLE individual_training_reservations (
-    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    slot_id uuid NOT NULL REFERENCES individual_training_slots(id) ON DELETE CASCADE,
-    player_id uuid NOT NULL REFERENCES users(id),
-    status varchar(20) NOT NULL DEFAULT 'booked',
-    booked_at timestamp NOT NULL DEFAULT now(),
-    cancelled_at timestamp,
-    CONSTRAINT chk_individual_training_reservations_status CHECK (status IN ('booked', 'cancelled')),
-    CONSTRAINT chk_individual_training_reservations_cancelled_at CHECK (
-        (status = 'cancelled' AND cancelled_at IS NOT NULL)
-        OR (status = 'booked' AND cancelled_at IS NULL)
+    CONSTRAINT chk_individual_trainings_time CHECK (end_time > start_time),
+    CONSTRAINT chk_individual_trainings_player CHECK (
+        (status = 'booked' AND player_id IS NOT NULL)
+        OR (status <> 'booked' AND player_id IS NULL)
     )
 );
 
@@ -113,11 +105,11 @@ CREATE TABLE email_notifications (
     club_id uuid NOT NULL REFERENCES clubs(id),
     user_id uuid NOT NULL REFERENCES users(id),
     event_type varchar(64) NOT NULL,
-    payload jsonb NOT NULL,
+    payload text NOT NULL,
     status notification_status NOT NULL DEFAULT 'pending',
     retry_count integer NOT NULL DEFAULT 0,
-    created_at timestamptz NOT NULL DEFAULT now(),
-    sent_at timestamptz,
+    created_at timestamp NOT NULL DEFAULT now(),
+    sent_at timestamp,
     CONSTRAINT chk_email_notifications_retry CHECK (retry_count >= 0)
 );
 
@@ -125,6 +117,8 @@ CREATE INDEX idx_users_club_elo ON users (club_id, elo_rating DESC);
 
 CREATE INDEX idx_matches_club_date ON matches (club_id, scheduled_date);
 CREATE INDEX idx_matches_club_status ON matches (club_id, status);
+CREATE INDEX idx_matches_creator ON matches (creator_id, scheduled_date);
+CREATE INDEX idx_matches_opponent ON matches (opponent_id, scheduled_date);
 
 CREATE INDEX idx_group_trainings_club_date_status_start
     ON group_trainings (club_id, scheduled_date, status, start_time);
@@ -142,18 +136,13 @@ CREATE INDEX idx_group_enrollments_reserve_queue
 CREATE INDEX idx_group_enrollments_player_status
     ON group_enrollments (player_id, status);
 
-CREATE INDEX idx_individual_slots_club_date_status_start
-    ON individual_training_slots (club_id, scheduled_date, status, start_time);
-CREATE INDEX idx_individual_slots_club_coach_date_status_start
-    ON individual_training_slots (club_id, coach_id, scheduled_date, status, start_time);
-
-CREATE UNIQUE INDEX uq_individual_training_reservations_active_slot
-    ON individual_training_reservations (slot_id)
-    WHERE status = 'booked';
-CREATE INDEX idx_individual_reservations_slot_status_player
-    ON individual_training_reservations (slot_id, status, player_id);
-CREATE INDEX idx_individual_reservations_player_status
-    ON individual_training_reservations (player_id, status);
+CREATE INDEX idx_individual_trainings_club_date_status_start
+    ON individual_trainings (club_id, scheduled_date, status, start_time);
+CREATE INDEX idx_individual_trainings_club_coach_date_status_start
+    ON individual_trainings (club_id, coach_id, scheduled_date, status, start_time);
+CREATE INDEX idx_individual_trainings_player_date
+    ON individual_trainings (player_id, scheduled_date)
+    WHERE player_id IS NOT NULL;
 
 CREATE INDEX idx_email_notifications_pending
     ON email_notifications (created_at)

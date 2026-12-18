@@ -21,8 +21,7 @@ public abstract class AbstractPostgresIntegrationTest {
     void cleanDatabase() {
         jdbcTemplate.execute("""
                 TRUNCATE TABLE
-                    individual_training_reservations,
-                    individual_training_slots,
+                    individual_trainings,
                     group_enrollments,
                     group_trainings,
                     matches,

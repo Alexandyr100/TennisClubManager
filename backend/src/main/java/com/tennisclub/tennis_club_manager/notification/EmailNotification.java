@@ -1,6 +1,7 @@
 package com.tennisclub.tennis_club_manager.notification;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,7 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -33,8 +34,8 @@ public class EmailNotification {
     @Column(name = "event_type", nullable = false, length = 64)
     private String eventType;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
+    @Convert(converter = NotificationPayloadConverter.class)
+    @Column(name = "payload", nullable = false, columnDefinition = "text")
     private Map<String, Object> payload = new LinkedHashMap<>();
 
     @Enumerated(EnumType.STRING)
@@ -46,10 +47,10 @@ public class EmailNotification {
     private int retryCount;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
+    private LocalDateTime createdAt;
 
     @Column(name = "sent_at")
-    private OffsetDateTime sentAt;
+    private LocalDateTime sentAt;
 
     public EmailNotification() {
     }
@@ -66,7 +67,7 @@ public class EmailNotification {
     @PrePersist
     protected void onCreate() {
         if (this.createdAt == null) {
-            this.createdAt = OffsetDateTime.now();
+            this.createdAt = LocalDateTime.now();
         }
         if (this.status == null) {
             this.status = NotificationStatus.pending;
@@ -76,7 +77,7 @@ public class EmailNotification {
         }
     }
 
-    public void markSent(OffsetDateTime sentAt) {
+    public void markSent(LocalDateTime sentAt) {
         this.status = NotificationStatus.sent;
         this.sentAt = sentAt;
     }
@@ -144,19 +145,19 @@ public class EmailNotification {
         this.retryCount = retryCount;
     }
 
-    public OffsetDateTime getCreatedAt() {
+    public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(OffsetDateTime createdAt) {
+    public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
-    public OffsetDateTime getSentAt() {
+    public LocalDateTime getSentAt() {
         return sentAt;
     }
 
-    public void setSentAt(OffsetDateTime sentAt) {
+    public void setSentAt(LocalDateTime sentAt) {
         this.sentAt = sentAt;
     }
 }

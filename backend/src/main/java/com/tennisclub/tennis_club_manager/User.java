@@ -5,7 +5,7 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
@@ -50,14 +50,14 @@ public class User {
     private Integer eloRating = 1000;
 
     @Column(name = "privacy_consent_at", nullable = false)
-    private OffsetDateTime privacyConsentAt;
+    private LocalDateTime privacyConsentAt;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private OffsetDateTime createdAt;
+    private LocalDateTime createdAt;
 
     @PrePersist
     protected void onCreate() {
-        OffsetDateTime now = OffsetDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
         if (this.role == null) {
             this.role = Role.player;
         }

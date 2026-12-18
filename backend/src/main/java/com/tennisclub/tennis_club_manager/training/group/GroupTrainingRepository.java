@@ -1,9 +1,7 @@
 
 package com.tennisclub.tennis_club_manager.training.group;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -37,13 +35,13 @@ public interface GroupTrainingRepository
             GroupTraining.TrainingStatus status
     );
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT t
-            FROM GroupTraining t
-            WHERE t.id = :id
-              AND t.clubId = :clubId
-            """)
+    @Query(value = """
+            SELECT *
+            FROM group_trainings
+            WHERE id = :id
+              AND club_id = :clubId
+            FOR UPDATE
+            """, nativeQuery = true)
     Optional<GroupTraining> findByIdAndClubIdForUpdate(
             @Param("id") UUID id,
             @Param("clubId") UUID clubId

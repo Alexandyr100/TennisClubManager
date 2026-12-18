@@ -1,6 +1,6 @@
 package com.tennisclub.tennis_club_manager.notification;
 
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,5 +12,5 @@ public interface EmailNotificationRepository extends JpaRepository<EmailNotifica
             int maxRetries
     );
 
-    long deleteByStatusAndSentAtBefore(NotificationStatus status, OffsetDateTime cutoff);
+    long deleteByStatusAndSentAtBefore(NotificationStatus status, LocalDateTime cutoff);
 }
