@@ -1,84 +1,79 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tennis Club</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="mainPage.css">
+    <title>Начало | Тенис клуб</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D4E157'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
     <header class="header">
-        <a class="logo" href="mainPage.html">[CLUB NAME]</a>
-        <nav class="nav" aria-label="Main">
-          <a class="nav__link" href="mainPage.html">Home</a>
-          <a class="btn btn--outline btn--small" href="login.html">Log in</a>
-          <a class="btn btn--primary btn--small" href="register.html">Register</a>
+        <a class="logo" href="mainPage.html">Тенис клуб</a>
+        <nav class="nav" id="site-nav" aria-label="Основно меню">
+            <a class="nav__link" href="mainPage.html" aria-current="page">Начало</a>
+            <a class="btn btn--outline btn--small" href="auth.html">Вход</a>
+            <a class="btn btn--primary btn--small" href="auth.html#register">Регистрация</a>
         </nav>
     </header>
 
     <main>
         <section class="hero">
-        <div class="hero__text">
-            <p class="eyebrow">TENNIS CLUB MANAGEMENT</p>
-            <h1 class="hero__title">
-            Your club.<br>Your trainings.<br><span class="accent">Your game.</span>
-            </h1>
-            <p class="hero__lead">
-            Join trainings, find partners for matches and follow your club's ranking, all in one place.
-            </p>
-            <div class="hero__actions">
-            <a class="btn btn--primary" href="register.html">Join the club</a>
-            <a class="btn btn--outline" href="login.html">Log in</a>
+            <div class="hero__text">
+                <p class="eyebrow">УПРАВЛЕНИЕ НА ТЕНИС КЛУБ</p>
+                <h1 class="hero__title">Твоят клуб.<br>Твоите тренировки.<br><span class="accent">Твоята игра.</span></h1>
+                <p class="hero__lead">Записвай се за тренировки, намирай партньори за мачове и следи клубната ранглиста на едно място.</p>
+                <div class="hero__actions">
+                    <a class="btn btn--primary" href="auth.html#register">Присъедини се към клуба</a>
+                    <a class="btn btn--outline" href="auth.html">Вход</a>
+                </div>
             </div>
-        </div>
 
-        <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Top-down tennis court illustration">
-            <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14"/>
-            <g class="court__lines">
-            <rect x="30" y="30" width="240" height="340"/>
-            <rect x="60" y="30" width="180" height="340"/>
-            <line x1="60" y1="110" x2="240" y2="110"/>
-            <line x1="60" y1="290" x2="240" y2="290"/>
-            <line x1="150" y1="110" x2="150" y2="290"/>
-            </g>
-            <line class="court__net" x1="20" y1="200" x2="280" y2="200"/>
-            <circle class="court__ball" cx="205" cy="150" r="14"/>
-        </svg>
-    </section>
+            <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Тенис корт, изглед отгоре">
+                <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14"/>
+                <g class="court__lines">
+                    <rect x="30" y="30" width="240" height="340"/>
+                    <rect x="60" y="30" width="180" height="340"/>
+                    <line x1="60" y1="110" x2="240" y2="110"/>
+                    <line x1="60" y1="290" x2="240" y2="290"/>
+                    <line x1="150" y1="110" x2="150" y2="290"/>
+                </g>
+                <line class="court__net" x1="20" y1="200" x2="280" y2="200"/>
+                <circle class="court__ball" cx="205" cy="150" r="14"/>
+            </svg>
+        </section>
 
-    <section class="features" aria-label="What you can do">
-      <article class="card">
-        <h2 class="card__title">Group trainings</h2>
-        <p class="card__text">Join as a main participant or a reserve. When a place opens up, the reserve moves up
-          automatically.</p>
-      </article>
+        <section class="features" aria-label="Какво можете да правите">
+            <article class="card">
+                <h2 class="card__title">Групови тренировки</h2>
+                <p class="card__text">Записвате се като основен участник или резерва. Когато се освободи място, първата резерва заема мястото автоматично.</p>
+            </article>
+            <article class="card card--clay">
+                <h2 class="card__title">Индивидуални часове</h2>
+                <p class="card__text">Избирате треньор и свободен час, резервирате го и го отказвате, когато е нужно.</p>
+            </article>
+            <article class="card">
+                <h2 class="card__title">Мачове</h2>
+                <p class="card__text">Публикувате покана или приемате покана от играч от клуба, след което въвеждате резултата.</p>
+            </article>
+            <article class="card card--clay">
+                <h2 class="card__title">Ранглиста</h2>
+                <p class="card__text">Следите своя Elo рейтинг и мястото си в класирането на клуба.</p>
+            </article>
+        </section>
 
-      <article class="card">
-        <h2 class="card__title">Individual sessions</h2>
-        <p class="card__text">Pick a coach and a free hour, book it and cancel when you need to.</p>
-      </article>
+        <section class="banner">
+            <div>
+                <p class="banner__label">ГОТОВИ ЛИ СТЕ?</p>
+                <p class="banner__title">Създайте профил и се запишете за първата си тренировка</p>
+            </div>
+            <a class="btn btn--primary" href="auth.html#register">Регистрация</a>
+        </section>
+    </main>
 
-      <article class="card">
-        <h2 class="card__title">Matches</h2>
-        <p class="card__text">Post an invitation or accept one from a player in your club, then enter the result.</p>
-      </article>
-      <article class="card">
-        <h2 class="card__title">Rankings</h2>
-        <p class="card__text">Follow your rating and your place in the club ranking.</p>
-      </article>
-    </section>
- 
-    <section class="banner">
-      <div>
-        <p class="banner__label">READY?</p>
-        <p class="banner__title">Create a profile and sign up for your first training</p>
-      </div>
-      <a class="btn btn--primary" href="register.html">Register now</a>
-    </section>
-  </main>
-
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/auth.js"></script>
+    <script>initPublicPage();</script>
 </body>
 </html>

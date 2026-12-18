@@ -1,87 +1,40 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trainings | Tennis Club</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="mainPage.css">
-    <link rel="stylesheet" href="dashboard.css">
-    <link rel="stylesheet" href="trainings.css">
+    <title>Групови тренировки | Тенис клуб</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D4E157'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar" aria-label="Навигация"></aside>
 
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link menu__link--active" href="trainings.html" aria-current="page">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link" href="profile.html">Profile</a>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Тренировки</h1>
+                    <p class="page-head__lead" id="trainings-lead">Запишете се за групова тренировка: 4 основни места и 4 резерви. Когато основен участник се откаже, първата резерва заема мястото.</p>
+                </div>
+            </header>
+
+            <nav class="tabs" aria-label="Вид тренировка">
+                <a class="tab" href="trainings.html" aria-current="page">Групови тренировки</a>
+                <a class="tab" href="trainings-individual.html">Индивидуални часове</a>
             </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">Trainings</h1>
-                <p class="page-head__lead">Join a group session or book an hour with a coach.</p>
-            </div>
-        </header>
-        <nav class="tabs" aria-label="Training type">
-            <a class="tab" href="trainings.html" aria-current="page">Group trainings</a>
-            <a class="tab" href="trainings-individual.html">Individual sessions</a>
-        </nav>
-        <div>
-            <div class="cards">
-                <article class="tcard">
-                    <h2 class="tcard__title">Sat 12 Dec, 18:00</h2>
-                    <p class="tcard__meta">Coach Sample · Beginner</p>
-                    <p class="tcard__meta">Places: 3 / 4</p>
-                    <span class="badge badge--main">Main participant</span>
-                    <div class="tcard__actions">
-                        <button class="btn btn--small btn--outline" type="button">Leave</button>
-                    </div>
-                </article>
-                <article class="tcard">
-                    <h2 class="tcard__title">Sun 13 Dec, 17:00</h2>
-                    <p class="tcard__meta">Coach Sample · Intermediate</p>
-                    <p class="tcard__meta">Places: 3 / 3 · 1 on the reserve list</p>
-                    <div class="tcard__actions">
-                        <button class="btn btn--small btn--primary" type="button">Join as reserve</button>
-                    </div>
-                </article>
-                <article class="tcard">
-                    <h2 class="tcard__title">Tue 15 Dec, 19:00</h2>
-                    <p class="tcard__meta">Coach Sample · Advanced</p>
-                    <p class="tcard__meta">Places: 0 / 4</p>
-                    <div class="tcard__actions">
-                        <button class="btn btn--small btn--primary" type="button">Sign up</button>
-                    </div>
-                </article>
-                <article class="tcard">
-                    <h2 class="tcard__title">Wed 16 Dec, 10:00</h2>
-                    <p class="tcard__meta">Coach Sample · Beginner</p>
-                    <p class="tcard__meta">Places: 1 / 4</p>
-                    <span class="badge badge--main">Main participant</span>
-                    <div class="tcard__actions">
-                        <button class="btn btn--small btn--outline" type="button">Leave</button>
-                    </div>
-                </article>
-            </div>
-        </div>
-    </main>
-</div>
+
+            <section aria-labelledby="group-title">
+                <h2 class="sr-only" id="group-title">Предстоящи групови тренировки</h2>
+                <div class="cards" id="trainings-list"></div>
+                <p class="state" id="trainings-state">Зареждане...</p>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/trainings.js"></script>
 </body>
 </html>

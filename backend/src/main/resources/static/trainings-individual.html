@@ -1,70 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bg">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trainings | Tennis Club</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="mainPage.css">
-    <link rel="stylesheet" href="dashboard.css">
-    <link rel="stylesheet" href="trainings.css">
+    <title>Индивидуални часове | Тенис клуб</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D4E157'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar" aria-label="Навигация"></aside>
 
-<div class="layout">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar__top">
-            <a class="logo" href="dashboard.html">[CLUB NAME]</a>
-            <nav class="menu" aria-label="Main">
-                <a class="menu__link" href="dashboard.html">Dashboard</a>
-                <a class="menu__link" href="matches.html">Matches</a>
-                <a class="menu__link" href="ranking.html">Rankings</a>
-                <a class="menu__link menu__link--active" href="trainings.html" aria-current="page">Trainings</a>
-                <a class="menu__link" href="reservations.html">My reservations</a>
-                <a class="menu__link" href="profile.html">Profile</a>
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title">Тренировки</h1>
+                    <p class="page-head__lead" id="slots-lead">Изберете дата и треньор и резервирайте свободен индивидуален час.</p>
+                </div>
+            </header>
+
+            <nav class="tabs" aria-label="Вид тренировка">
+                <a class="tab" href="trainings.html">Групови тренировки</a>
+                <a class="tab" href="trainings-individual.html" aria-current="page">Индивидуални часове</a>
             </nav>
-        </div>
-        <div class="sidebar__user">
-            <p class="sidebar__name">Test Player</p>
-            <p class="sidebar__meta">Sample club A (Sofia) · Player</p>
-            <button class="sidebar__logout" type="button">Log out</button>
-        </div>
-    </aside>
-    <main class="main" id="app">
-        <header class="page-head">
-            <div>
-                <h1 class="page-head__title">Trainings</h1>
-                <p class="page-head__lead">Join a group session or book an hour with a coach.</p>
-            </div>
-        </header>
-        <nav class="tabs" aria-label="Training type">
-            <a class="tab" href="trainings.html">Group trainings</a>
-            <a class="tab" href="trainings-individual.html" aria-current="page">Individual sessions</a>
-        </nav>
-        <div>
-            <div class="toolbar">
-                <div class="field">
-                    <label class="field__label" for="coach">Coach</label>
-                    <select id="coach" class="field__input field__select">
-                        <option value="2">Coach Sample</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label class="field__label" for="day">Day</label>
-                    <input id="day" class="field__input" type="date" min="2026-12-11" value="2026-12-11">
-                </div>
-            </div>
-            <div>
-                <div class="slots" role="group" aria-label="Free hours">
-                    <button class="btn btn--outline" type="button">17:00</button>
-                    <button class="btn btn--outline" type="button">18:00</button>
-                    <button class="btn btn--outline" type="button">19:00</button>
-                </div>
-            </div>
-        </div>
-    </main>
-</div>
+
+            <section class="panel" aria-labelledby="slots-title">
+                <h2 class="panel__title" id="slots-title">Свободни часове</h2>
+                <form class="toolbar" id="slots-filter">
+                    <div class="field">
+                        <label class="field__label" for="slot-date">Дата</label>
+                        <input class="field__input" id="slot-date" type="date" required>
+                    </div>
+                    <div class="field">
+                        <label class="field__label" for="slot-coach">Треньор</label>
+                        <select class="field__input field__select" id="slot-coach">
+                            <option value="">Всички треньори</option>
+                        </select>
+                    </div>
+                </form>
+                <div id="slots-list"></div>
+                <p class="state" id="slots-state">Зареждане...</p>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/trainings-individual.js"></script>
 </body>
 </html>

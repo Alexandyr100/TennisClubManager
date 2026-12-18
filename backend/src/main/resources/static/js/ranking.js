@@ -1,42 +1,30 @@
-async function loadRankings() {
-    const rankingBody = document.getElementById('ranking-body');
-
+async function startRanking() {
+    const user = await initPage();
+    if (!user) {
+        return;
+    }
+    const body = document.getElementById('ranking-body');
+    const state = document.getElementById('ranking-state');
     try {
-        const rankings = await apiRequest('/api/rankings');
-
-        rankingBody.innerHTML = '';
-
-        rankings.forEach(player => {
-            const row = document.createElement('tr');
-
-            const values = [
-                player.rank,
-                `${player.firstName} ${player.lastName}`,
-                player.eloRating,
-                '-',
-                '-'
-            ];
-
-            values.forEach(value => {
-                const cell = document.createElement('td');
-                cell.textContent = value;
-                row.appendChild(cell);
-            });
-
-            rankingBody.appendChild(row);
-        });
-
+        const rankings = await apiRequest('/api/rankings') || [];
+        body.replaceChildren(...rankings.map(player => {
+            const isMe = player.playerId === user.id;
+            return el('tr', { class: isMe ? 'table__row--me' : null },
+                el('td', { 'data-label': 'Място', text: player.rank }),
+                el('td', { 'data-label': 'Играч' },
+                    fullName(player),
+                    isMe ? ' ' : null,
+                    isMe ? badge('Вие', 'main') : null
+                ),
+                el('td', { 'data-label': 'Elo точки', text: player.eloRating })
+            );
+        }));
+        state.hidden = rankings.length > 0;
+        state.textContent = 'В клуба все още няма играчи в ранглистата.';
     } catch (error) {
-        console.error('Ranking error:', error);
-
-        rankingBody.innerHTML = `
-            <tr>
-                <td colspan="5">
-                    Could not load rankings.
-                </td>
-            </tr>
-        `;
+        state.className = 'state state--error';
+        state.textContent = error.message;
     }
 }
 
-document.addEventListener('DOMContentLoaded', loadRankings);
+startRanking();
