@@ -381,7 +381,6 @@ public class GroupTrainingService {
         Objects.requireNonNull(trainingId);
 
         trainingActorLock.lockClub(clubId);
-        trainingActorLock.lockClub(clubId);
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(
@@ -418,6 +417,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(endTime);
         Objects.requireNonNull(level);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockCoach(coachId);
 
         if (!endTime.isAfter(startTime)) {

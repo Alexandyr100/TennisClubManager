@@ -288,6 +288,101 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         );
     }
 
+
+    @Test
+    void test6_concurrentGroupUpdateAndIndividualBooking_preventsPlayerConflict()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Group Update Race");
+        UUID groupCoach = insertUser(clubId, "coach", "groupCoach");
+        UUID individualCoach = insertUser(clubId, "coach", "individualCoach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(8);
+
+        GroupTraining training = groupTrainingService.createGroupTraining(
+                clubId,
+                groupCoach,
+                date,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0),
+                "Intermediate"
+        );
+
+        groupTrainingService.enrollPlayer(
+                clubId,
+                training.getId(),
+                playerId
+        );
+
+        IndividualTrainingSlot slot = individualTrainingService.createSlot(
+                clubId,
+                individualCoach,
+                date,
+                LocalTime.of(15, 30),
+                LocalTime.of(16, 30)
+        );
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        groupCoach,
+                        date,
+                        LocalTime.of(15, 0),
+                        LocalTime.of(16, 0),
+                        "Intermediate"
+                ),
+                () -> individualTrainingService.bookSlot(
+                        clubId,
+                        slot.getId(),
+                        playerId
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Exactly one conflicting operation must succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The other operation must be rejected"
+        );
+
+        GroupTraining updatedTraining = groupTrainingRepository
+                .findById(training.getId())
+                .orElseThrow();
+
+        boolean groupWasMoved =
+                updatedTraining.getStartTime().equals(LocalTime.of(15, 0))
+                        && updatedTraining.getEndTime().equals(LocalTime.of(16, 0));
+
+        boolean hasActiveIndividualBooking =
+                individualReservationRepository
+                        .findByPlayerIdAndStatus(
+                                playerId,
+                                IndividualTrainingReservation
+                                        .ReservationStatus.booked
+                        )
+                        .stream()
+                        .anyMatch(reservation ->
+                                reservation.getSlotId().equals(slot.getId())
+                        );
+
+        assertFalse(
+                groupWasMoved && hasActiveIndividualBooking,
+                "Player must never have overlapping group and individual trainings"
+        );
+
+        assertTrue(
+                groupWasMoved || hasActiveIndividualBooking,
+                "Exactly one operation must be persisted"
+        );
+    }
+
     private ConcurrentRunResult runConcurrently(List<Callable<?>> tasks) throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(tasks.size());
         CountDownLatch readyLatch = new CountDownLatch(tasks.size());
