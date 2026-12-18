@@ -108,7 +108,7 @@ public class MatchController {
         return ResponseEntity.ok(accepted);
     }
 
-    @PatchMapping("/matches/{matchId}/schedule")
+    @PatchMapping("/matches/{matchId}")
     public ResponseEntity<MatchDto> updateSchedule(
             @PathVariable UUID matchId,
             @RequestBody UpdateScheduleRequest request,
@@ -148,7 +148,7 @@ public class MatchController {
         return ResponseEntity.ok(updated);
     }
 
-    @PostMapping("/matches/{matchId}/confirm")
+    @PostMapping("/matches/{matchId}/confirm-result")
     public ResponseEntity<MatchDto> confirmResult(
             @PathVariable UUID matchId,
             HttpSession session

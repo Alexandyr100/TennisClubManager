@@ -123,7 +123,7 @@ public class MatchService {
             throw MatchException.forbidden("Само създателят на мача може да променя датата и часа.");
         }
         if (match.getStatus() != MatchStatus.open && match.getStatus() != MatchStatus.accepted) {
-            throw MatchException.conflict("Дата и час могат да се променят само за мач със статус open или accepted.");
+            throw MatchException.conflict("Дата и час могат да се променят само за отворена покана или приет мач.");
         }
 
         match.setScheduledDate(newDate);
@@ -157,7 +157,7 @@ public class MatchService {
             throw MatchException.forbidden("Само участник в мача може да въведе резултат.");
         }
         if (match.getStatus() != MatchStatus.accepted) {
-            throw MatchException.conflict("Резултат може да се въведе само за приет мач (accepted).");
+            throw MatchException.conflict("Резултат може да се въведе само за приет мач.");
         }
         if (!winnerId.equals(match.getCreatorId()) && !winnerId.equals(match.getOpponentId())) {
             throw MatchException.badRequest("Победителят трябва да е един от двамата участници в мача.");
@@ -274,7 +274,7 @@ public class MatchService {
 
     private void requirePlayerRole(String role) {
         if (!"player".equalsIgnoreCase(role)) {
-            throw MatchException.forbidden("Само потребител с роля player може да извърши това действие.");
+            throw MatchException.forbidden("Само играч може да извърши това действие.");
         }
     }
 

@@ -2,7 +2,7 @@ package com.tennisclub.tennis_club_manager.match;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record MatchDto(
@@ -19,6 +19,6 @@ public record MatchDto(
         String score,
         UUID winnerId,
         UUID confirmedByAdminId,
-        OffsetDateTime createdAt
+        LocalDateTime createdAt
 ) {
 }
