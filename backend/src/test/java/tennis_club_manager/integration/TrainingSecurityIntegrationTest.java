@@ -27,6 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalTime;
 import tennis_club_manager.training.individual.IndividualTrainingSlot;
 import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
+import java.time.LocalDateTime;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
 
@@ -607,6 +609,263 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 LocalTime.of(11, 0),
                 unchanged.getEndTime()
         );
+    }
+
+    @Test
+    void coachCancelBookedSlot_shouldReturn200AndPersistCancellation()
+            throws Exception {
+
+        Account coach = account(clubA, "coach");
+        MockHttpSession coachSession = login(coach);
+
+        UUID slotId = publishSlot(coachSession);
+
+        MockHttpSession playerSession =
+                login(account(clubA, "player"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/book", slotId)
+                        .session(playerSession)
+        ).andExpect(status().isCreated());
+
+        LocalDateTime originalBookedAt =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT booked_at
+                        FROM individual_training_reservations
+                        WHERE slot_id = ?
+                        """,
+                        LocalDateTime.class,
+                        slotId
+                );
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(coachSession)
+        ).andExpect(status().isOk());
+
+        String slotStatus = jdbcTemplate.queryForObject(
+                """
+                SELECT status::text
+                FROM individual_training_slots
+                WHERE id = ?
+                """,
+                String.class,
+                slotId
+        );
+
+        String reservationStatus = jdbcTemplate.queryForObject(
+                """
+                SELECT status::text
+                FROM individual_training_reservations
+                WHERE slot_id = ?
+                """,
+                String.class,
+                slotId
+        );
+
+        LocalDateTime cancelledAt =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT cancelled_at
+                        FROM individual_training_reservations
+                        WHERE slot_id = ?
+                        """,
+                        LocalDateTime.class,
+                        slotId
+                );
+
+        LocalDateTime savedBookedAt =
+                jdbcTemplate.queryForObject(
+                        """
+                        SELECT booked_at
+                        FROM individual_training_reservations
+                        WHERE slot_id = ?
+                        """,
+                        LocalDateTime.class,
+                        slotId
+                );
+
+        assertEquals("cancelled", slotStatus);
+        assertEquals("cancelled", reservationStatus);
+        assertNotNull(cancelledAt);
+        assertEquals(originalBookedAt, savedBookedAt);
+    }
+
+    @Test
+    void coachCancelBookedSlot_guestShouldGet401()
+            throws Exception {
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        UUID.randomUUID())
+        ).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void coachCancelBookedSlot_playerShouldGet403()
+            throws Exception {
+
+        MockHttpSession coachSession =
+                login(account(clubA, "coach"));
+
+        UUID slotId = publishSlot(coachSession);
+
+        MockHttpSession playerSession =
+                login(account(clubA, "player"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(playerSession)
+        ).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void coachCancelBookedSlot_anotherCoachShouldGet404()
+            throws Exception {
+
+        MockHttpSession ownerSession =
+                login(account(clubA, "coach"));
+
+        UUID slotId = publishSlot(ownerSession);
+
+        MockHttpSession playerSession =
+                login(account(clubA, "player"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/book", slotId)
+                        .session(playerSession)
+        ).andExpect(status().isCreated());
+
+        MockHttpSession anotherCoachSession =
+                login(account(clubA, "coach"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(anotherCoachSession)
+        ).andExpect(status().isNotFound());
+
+        String savedStatus = jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_training_slots WHERE id = ?",
+                String.class,
+                slotId
+        );
+
+        assertEquals("booked", savedStatus);
+    }
+
+    @Test
+    void coachCancelBookedSlot_otherClubShouldGet404()
+            throws Exception {
+
+        MockHttpSession ownerSession =
+                login(account(clubA, "coach"));
+
+        UUID slotId = publishSlot(ownerSession);
+
+        MockHttpSession playerSession =
+                login(account(clubA, "player"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/book", slotId)
+                        .session(playerSession)
+        ).andExpect(status().isCreated());
+
+        MockHttpSession otherClubSession =
+                login(account(clubB, "coach"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(otherClubSession)
+        ).andExpect(status().isNotFound());
+
+        String savedStatus = jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_training_slots WHERE id = ?",
+                String.class,
+                slotId
+        );
+
+        assertEquals("booked", savedStatus);
+    }
+
+    @Test
+    void coachCancelBookedSlot_availableSlotShouldGet409()
+            throws Exception {
+
+        MockHttpSession coachSession =
+                login(account(clubA, "coach"));
+
+        UUID slotId = publishSlot(coachSession);
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(coachSession)
+        ).andExpect(status().isConflict());
+
+        String savedStatus = jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_training_slots WHERE id = ?",
+                String.class,
+                slotId
+        );
+
+        assertEquals("available", savedStatus);
+    }
+
+    @Test
+    void coachCancelBookedSlot_alreadyCancelledShouldGet409()
+            throws Exception {
+
+        MockHttpSession coachSession =
+                login(account(clubA, "coach"));
+
+        UUID slotId = publishSlot(coachSession);
+
+        MockHttpSession playerSession =
+                login(account(clubA, "player"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/book", slotId)
+                        .session(playerSession)
+        ).andExpect(status().isCreated());
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(coachSession)
+        ).andExpect(status().isOk());
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        slotId)
+                        .session(coachSession)
+        ).andExpect(status().isConflict());
+
+        String savedStatus = jdbcTemplate.queryForObject(
+                "SELECT status::text FROM individual_training_slots WHERE id = ?",
+                String.class,
+                slotId
+        );
+
+        assertEquals("cancelled", savedStatus);
+    }
+
+    @Test
+    void coachCancelBookedSlot_missingSlotShouldGet404()
+            throws Exception {
+
+        MockHttpSession coachSession =
+                login(account(clubA, "coach"));
+
+        mvc.perform(
+                post("/api/individual-training-slots/{id}/cancel-by-coach",
+                        UUID.randomUUID())
+                        .session(coachSession)
+        ).andExpect(status().isNotFound());
     }
 
 }

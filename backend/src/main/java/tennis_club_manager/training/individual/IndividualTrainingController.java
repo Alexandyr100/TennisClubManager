@@ -349,5 +349,42 @@ public class IndividualTrainingController {
         }
     }
 
+    @PostMapping("/{id}/cancel-by-coach")
+    public ResponseEntity<IndividualTrainingSlotResponse>
+    cancelBookedSlotByCoach(
+            @PathVariable("id") UUID slotId,
+            Authentication authentication
+    ) {
+        TrainingPrincipal principal =
+                requirePrincipal(authentication, "COACH");
+
+        try {
+            IndividualTrainingSlot cancelledSlot =
+                    trainingService.cancelBookedSlotByCoach(
+                            principal.getClubId(),
+                            principal.getUserId(),
+                            slotId
+                    );
+
+            return ResponseEntity.ok(
+                    IndividualTrainingSlotResponse.from(cancelledSlot)
+            );
+
+        } catch (IndividualTrainingNotFoundException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    exception.getMessage(),
+                    exception
+            );
+
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    exception.getMessage(),
+                    exception
+            );
+        }
+    }
+
 }
 

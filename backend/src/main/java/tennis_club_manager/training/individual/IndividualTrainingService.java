@@ -417,6 +417,72 @@ public class IndividualTrainingService {
     }
 
     @Transactional
+    public IndividualTrainingSlot cancelBookedSlotByCoach(
+            UUID clubId,
+            UUID coachId,
+            UUID slotId
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(coachId);
+        Objects.requireNonNull(slotId);
+
+        trainingActorLock.lockClub(clubId);
+        trainingActorLock.lockCoach(coachId);
+
+        IndividualTrainingSlot slot = slotRepository
+                .findByIdAndClubIdForUpdate(slotId, clubId)
+                .orElseThrow(() ->
+                        new IndividualTrainingNotFoundException(
+                                "Training slot not found"
+                        )
+                );
+
+        if (!slot.getCoachId().equals(coachId)) {
+            throw new IndividualTrainingNotFoundException(
+                    "Training slot not found"
+            );
+        }
+
+        if (slot.getStatus()
+                != IndividualTrainingSlot.SlotStatus.booked) {
+            throw new IllegalStateException(
+                    "Only booked training slots can be cancelled by coach"
+            );
+        }
+
+        LocalDateTime slotStart = LocalDateTime.of(
+                slot.getScheduledDate(),
+                slot.getStartTime()
+        );
+
+        if (!slotStart.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Training slot has already started"
+            );
+        }
+
+        IndividualTrainingReservation reservation =
+                reservationRepository
+                        .findBySlotIdAndStatus(
+                                slotId,
+                                IndividualTrainingReservation
+                                        .ReservationStatus.booked
+                        )
+                        .orElseThrow(() ->
+                                new IndividualTrainingNotFoundException(
+                                        "Active reservation not found"
+                                )
+                        );
+
+        reservation.cancel();
+
+        slot.cancelBooked();
+
+        reservationRepository.save(reservation);
+        return slotRepository.save(slot);
+    }
+
+    @Transactional
     public IndividualTrainingSlot updateSlot(
             UUID clubId,
             UUID coachId,

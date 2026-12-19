@@ -143,6 +143,28 @@ public class IndividualTrainingSlot {
         this.status = SlotStatus.cancelled;
     }
 
+    public void cancelBooked() {
+
+        if (status != SlotStatus.booked) {
+            throw new IllegalStateException(
+                    "Only booked training slots can be cancelled by coach"
+            );
+        }
+
+        LocalDateTime slotStart = LocalDateTime.of(
+                scheduledDate,
+                startTime
+        );
+
+        if (!slotStart.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Training slot has already started"
+            );
+        }
+
+        this.status = SlotStatus.cancelled;
+    }
+
     public void updateSchedule(
             LocalDate scheduledDate,
             LocalTime startTime,

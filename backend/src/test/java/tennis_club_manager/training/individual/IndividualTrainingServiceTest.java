@@ -1795,4 +1795,239 @@ class IndividualTrainingServiceTest {
         verify(slotRepository, never()).save(any());
     }
 
+    @Test
+    void cancelBookedSlotByCoach_shouldCancelSuccessfully() {
+
+        UUID slotId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+
+        IndividualTrainingSlot slot = createSlotForUpdate(slotId);
+        slot.book();
+
+        IndividualTrainingReservation reservation =
+                new IndividualTrainingReservation(slotId, playerId);
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        when(reservationRepository.findBySlotIdAndStatus(
+                slotId,
+                IndividualTrainingReservation.ReservationStatus.booked
+        )).thenReturn(Optional.of(reservation));
+
+        when(slotRepository.save(slot)).thenReturn(slot);
+
+        IndividualTrainingSlot result =
+                service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.cancelled,
+                result.getStatus()
+        );
+
+        assertEquals(
+                IndividualTrainingReservation.ReservationStatus.cancelled,
+                reservation.getStatus()
+        );
+
+        assertNotNull(reservation.getCancelledAt());
+        assertEquals(slotId, result.getId());
+
+        verify(trainingActorLock).lockClub(clubId);
+        verify(trainingActorLock).lockCoach(coachId);
+
+        verify(reservationRepository).save(reservation);
+        verify(slotRepository).save(slot);
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectMissingSlot() {
+
+        UUID slotId = UUID.randomUUID();
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.empty());
+
+        assertThrows(
+                IndividualTrainingNotFoundException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        );
+
+        verifyNoInteractions(reservationRepository);
+        verify(slotRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectAnotherCoach() {
+
+        UUID slotId = UUID.randomUUID();
+        UUID anotherCoachId = UUID.randomUUID();
+
+        IndividualTrainingSlot slot = createSlotForUpdate(slotId);
+        slot.book();
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        assertThrows(
+                IndividualTrainingNotFoundException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        anotherCoachId,
+                        slotId
+                )
+        );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.booked,
+                slot.getStatus()
+        );
+
+        verifyNoInteractions(reservationRepository);
+        verify(slotRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectAvailableSlot() {
+
+        UUID slotId = UUID.randomUUID();
+        IndividualTrainingSlot slot = createSlotForUpdate(slotId);
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.available,
+                slot.getStatus()
+        );
+
+        verifyNoInteractions(reservationRepository);
+        verify(slotRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectAlreadyCancelledSlot() {
+
+        UUID slotId = UUID.randomUUID();
+        IndividualTrainingSlot slot = createSlotForUpdate(slotId);
+
+        slot.cancel();
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.cancelled,
+                slot.getStatus()
+        );
+
+        verifyNoInteractions(reservationRepository);
+        verify(slotRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectPastTraining() {
+
+        UUID slotId = UUID.randomUUID();
+
+        IndividualTrainingSlot slot =
+                new IndividualTrainingSlot(
+                        clubId,
+                        coachId,
+                        LocalDate.now().minusDays(2),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        ReflectionTestUtils.setField(slot, "id", slotId);
+        slot.book();
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.booked,
+                slot.getStatus()
+        );
+
+        verifyNoInteractions(reservationRepository);
+        verify(slotRepository, never()).save(any());
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectMissingActiveReservation() {
+
+        UUID slotId = UUID.randomUUID();
+
+        IndividualTrainingSlot slot = createSlotForUpdate(slotId);
+        slot.book();
+
+        when(slotRepository.findByIdAndClubIdForUpdate(
+                slotId, clubId
+        )).thenReturn(Optional.of(slot));
+
+        when(reservationRepository.findBySlotIdAndStatus(
+                slotId,
+                IndividualTrainingReservation.ReservationStatus.booked
+        )).thenReturn(Optional.empty());
+
+        assertThrows(
+                IndividualTrainingNotFoundException.class,
+                () -> service.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        );
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.booked,
+                slot.getStatus()
+        );
+
+        verify(reservationRepository, never()).save(any());
+        verify(slotRepository, never()).save(any());
+    }
+
 }

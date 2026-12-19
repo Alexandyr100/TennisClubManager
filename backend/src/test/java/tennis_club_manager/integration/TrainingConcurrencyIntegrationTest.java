@@ -931,4 +931,99 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         );
     }
 
+    @Test
+    void test14_concurrentCoachAndPlayerCancellation_keepsConsistentState()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Cancellation Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(14);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        IndividualTrainingReservation reservation =
+                individualTrainingService.bookSlot(
+                        clubId,
+                        slot.getId(),
+                        playerId
+                );
+
+        UUID slotId = slot.getId();
+        UUID reservationId = reservation.getId();
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.cancelReservation(
+                        clubId,
+                        slotId,
+                        playerId
+                ),
+
+                () -> individualTrainingService.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Exactly one cancellation must succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The second cancellation must be rejected"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slotId)
+                        .orElseThrow();
+
+        IndividualTrainingReservation savedReservation =
+                individualReservationRepository.findById(reservationId)
+                        .orElseThrow();
+
+        assertEquals(
+                IndividualTrainingReservation.ReservationStatus.cancelled,
+                savedReservation.getStatus()
+        );
+
+        assertNotNull(
+                savedReservation.getCancelledAt(),
+                "Cancellation timestamp must be recorded"
+        );
+
+        assertTrue(
+                individualReservationRepository.findBySlotIdAndStatus(
+                        slotId,
+                        IndividualTrainingReservation.ReservationStatus.booked
+                ).isEmpty()
+        );
+
+        assertTrue(
+                savedSlot.getStatus()
+                        == IndividualTrainingSlot.SlotStatus.available
+                        ||
+                        savedSlot.getStatus()
+                                == IndividualTrainingSlot.SlotStatus.cancelled,
+                "Slot must be available or cancelled"
+        );
+
+        assertEquals(playerId, savedReservation.getPlayerId());
+        assertEquals(slotId, savedReservation.getSlotId());
+        assertNotNull(savedReservation.getBookedAt());
+    }
+
 }

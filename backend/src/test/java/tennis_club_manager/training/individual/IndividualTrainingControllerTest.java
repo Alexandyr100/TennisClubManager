@@ -1163,4 +1163,219 @@ class IndividualTrainingControllerTest {
         );
     }
 
+    @Test
+    void cancelBookedSlotByCoach_shouldReturnOkWhenSuccessful() {
+
+        UUID slotId = UUID.randomUUID();
+
+        IndividualTrainingSlot slot =
+                new IndividualTrainingSlot(
+                        clubId,
+                        coachId,
+                        futureDate,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        slot.book();
+        slot.cancelBooked();
+
+        when(trainingService.cancelBookedSlotByCoach(
+                clubId,
+                coachId,
+                slotId
+        )).thenReturn(slot);
+
+        ResponseEntity<IndividualTrainingSlotResponse> response =
+                controller.cancelBookedSlotByCoach(
+                        slotId,
+                        authentication(coachId, "COACH")
+                );
+
+        assertEquals(
+                HttpStatus.OK,
+                response.getStatusCode()
+        );
+
+        assertNotNull(response.getBody());
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.cancelled,
+                response.getBody().status()
+        );
+
+        assertEquals(
+                coachId,
+                response.getBody().coachId()
+        );
+
+        verify(trainingService).cancelBookedSlotByCoach(
+                clubId,
+                coachId,
+                slotId
+        );
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectPlayerRole() {
+
+        UUID slotId = UUID.randomUUID();
+
+        Authentication playerAuthentication =
+                authentication(UUID.randomUUID(), "PLAYER");
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                playerAuthentication
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                exception.getStatusCode()
+        );
+
+        verifyNoInteractions(trainingService);
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectAdminRole() {
+
+        UUID slotId = UUID.randomUUID();
+
+        Authentication adminAuthentication =
+                authentication(UUID.randomUUID(), "ADMIN");
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                adminAuthentication
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                exception.getStatusCode()
+        );
+
+        verifyNoInteractions(trainingService);
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldRejectUnauthenticatedUser() {
+
+        UUID slotId = UUID.randomUUID();
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                null
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                exception.getStatusCode()
+        );
+
+        verifyNoInteractions(trainingService);
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldReturnNotFoundForMissingSlot() {
+
+        UUID slotId = UUID.randomUUID();
+
+        when(trainingService.cancelBookedSlotByCoach(
+                clubId,
+                coachId,
+                slotId
+        )).thenThrow(
+                new IndividualTrainingNotFoundException(
+                        "Training slot not found"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatusCode()
+        );
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldReturnConflictForAvailableSlot() {
+
+        UUID slotId = UUID.randomUUID();
+
+        when(trainingService.cancelBookedSlotByCoach(
+                clubId,
+                coachId,
+                slotId
+        )).thenThrow(
+                new IllegalStateException(
+                        "Only booked training slots can be cancelled by coach"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                exception.getStatusCode()
+        );
+    }
+
+    @Test
+    void cancelBookedSlotByCoach_shouldReturnConflictForStartedTraining() {
+
+        UUID slotId = UUID.randomUUID();
+
+        when(trainingService.cancelBookedSlotByCoach(
+                clubId,
+                coachId,
+                slotId
+        )).thenThrow(
+                new IllegalStateException(
+                        "Training slot has already started"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.cancelBookedSlotByCoach(
+                                slotId,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                exception.getStatusCode()
+        );
+    }
+
 }
