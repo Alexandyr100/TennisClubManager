@@ -131,10 +131,11 @@ class MatchServiceTest {
 
         when(matchRepository.findByIdAndClubIdForUpdate(matchId, clubId)).thenReturn(Optional.of(pendingMatch));
         when(matchRepository.save(any(TennisMatch.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(playerPort.findByIdAndClubId(creatorId, clubId))
-                .thenReturn(Optional.of(new PlayerSummary(creatorId, clubId, "Ivan", "Ivanov", "player", 1000)));
-        when(playerPort.findByIdAndClubId(opponentId, clubId))
-                .thenReturn(Optional.of(new PlayerSummary(opponentId, clubId, "Petar", "Petrov", "player", 1000)));
+        when(playerPort.findByIdsAndClubIdForUpdate(List.of(creatorId, opponentId), clubId))
+                .thenReturn(List.of(
+                        new PlayerSummary(creatorId, clubId, "Ivan", "Ivanov", "player", 1000),
+                        new PlayerSummary(opponentId, clubId, "Petar", "Petrov", "player", 1000)
+                ));
 
         MatchDto confirmed = matchService.confirmResult(clubId, matchId, adminId, "admin");
 

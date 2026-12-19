@@ -54,7 +54,7 @@ public class MatchService {
     @Transactional(readOnly = true)
     public MatchDto getMatchById(UUID clubId, UUID matchId) {
         TennisMatch match = matchRepository.findByIdAndClubId(matchId, clubId)
-                .orElseThrow(() -> MatchException.notFound("Мачът не е намерен в този клуб."));
+                .orElseThrow(() -> MatchException.notFound("Match not found in this club."));
         return toDto(match);
     }
 
@@ -70,7 +70,7 @@ public class MatchService {
         requirePlayerRole(role);
         validateSchedule(scheduledDate, scheduledTime);
         if (level == null || level.isBlank()) {
-            throw MatchException.badRequest("Нивото на мача е задължително.");
+            throw MatchException.badRequest("Match level is required.");
         }
 
         TennisMatch match = new TennisMatch(
@@ -91,18 +91,18 @@ public class MatchService {
         TennisMatch match = lockMatchInClub(matchId, clubId);
 
         if (match.getStatus() != MatchStatus.open || match.getOpponentId() != null) {
-            throw MatchException.conflict("Този мач вече е приет или не е отворен за записване.");
+            throw MatchException.conflict("This match is already accepted or not open for joining.");
         }
         if (match.getCreatorId().equals(playerId)) {
-            throw MatchException.conflict("Не можете да приемете собствената си покана за мач.");
+            throw MatchException.conflict("You cannot accept your own match invitation.");
         }
 
         match.setOpponentId(playerId);
         match.setStatus(MatchStatus.accepted);
         TennisMatch saved = matchRepository.save(match);
 
-        notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_ACCEPTED, buildMatchPayload(saved, "Поканата за мач беше приета."));
-        notifyUser(clubId, playerId, EVENT_MATCH_ACCEPTED, buildMatchPayload(saved, "Успешно приехте поканата за мач."));
+        notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_ACCEPTED, buildMatchPayload(saved, "Your match invitation was accepted."));
+        notifyUser(clubId, playerId, EVENT_MATCH_ACCEPTED, buildMatchPayload(saved, "You have successfully accepted the match invitation."));
 
         return toDto(saved);
     }
@@ -120,17 +120,17 @@ public class MatchService {
         TennisMatch match = lockMatchInClub(matchId, clubId);
 
         if (!match.getCreatorId().equals(currentUserId)) {
-            throw MatchException.forbidden("Само създателят на мача може да променя датата и часа.");
+            throw MatchException.forbidden("Only the match creator can change the date and time.");
         }
         if (match.getStatus() != MatchStatus.open && match.getStatus() != MatchStatus.accepted) {
-            throw MatchException.conflict("Дата и час могат да се променят само за отворена покана или приет мач.");
+            throw MatchException.conflict("Date and time can only be updated for matches with status open or accepted.");
         }
 
         match.setScheduledDate(newDate);
         match.setScheduledTime(newTime);
         TennisMatch saved = matchRepository.save(match);
 
-        Map<String, Object> payload = buildMatchPayload(saved, "Датата или часът на мача бяха променени.");
+        Map<String, Object> payload = buildMatchPayload(saved, "The match date or time has been updated.");
         notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_UPDATED, payload);
         if (saved.getOpponentId() != null) {
             notifyUser(clubId, saved.getOpponentId(), EVENT_MATCH_UPDATED, payload);
@@ -148,19 +148,19 @@ public class MatchService {
             String score
     ) {
         if (winnerId == null || score == null || score.isBlank()) {
-            throw MatchException.badRequest("Победителят и резултатът са задължителни.");
+            throw MatchException.badRequest("Winner and score are required.");
         }
 
         TennisMatch match = lockMatchInClub(matchId, clubId);
 
         if (!isParticipant(match, currentUserId)) {
-            throw MatchException.forbidden("Само участник в мача може да въведе резултат.");
+            throw MatchException.forbidden("Only a match participant can submit the result.");
         }
         if (match.getStatus() != MatchStatus.accepted) {
-            throw MatchException.conflict("Резултат може да се въведе само за приет мач.");
+            throw MatchException.conflict("A result can only be submitted for an accepted match.");
         }
         if (!winnerId.equals(match.getCreatorId()) && !winnerId.equals(match.getOpponentId())) {
-            throw MatchException.badRequest("Победителят трябва да е един от двамата участници в мача.");
+            throw MatchException.badRequest("The winner must be one of the two match participants.");
         }
 
         match.setWinnerId(winnerId);
@@ -168,7 +168,7 @@ public class MatchService {
         match.setStatus(MatchStatus.pending_confirmation);
         TennisMatch saved = matchRepository.save(match);
 
-        Map<String, Object> payload = buildMatchPayload(saved, "Въведен е резултат и очаква потвърждение от администратор.");
+        Map<String, Object> payload = buildMatchPayload(saved, "A result has been submitted and is pending administrator confirmation.");
         notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_RESULT_SUBMITTED, payload);
         if (saved.getOpponentId() != null) {
             notifyUser(clubId, saved.getOpponentId(), EVENT_MATCH_RESULT_SUBMITTED, payload);
@@ -180,23 +180,32 @@ public class MatchService {
     @Transactional
     public MatchDto confirmResult(UUID clubId, UUID matchId, UUID adminId, String role) {
         if (!"admin".equalsIgnoreCase(role)) {
-            throw MatchException.forbidden("Само администратор на клуба може да потвърждава резултати.");
+            throw MatchException.forbidden("Only a club administrator can confirm results.");
         }
 
         TennisMatch match = lockMatchInClub(matchId, clubId);
 
         if (match.getStatus() != MatchStatus.pending_confirmation || match.getConfirmedByAdminId() != null) {
-            throw MatchException.conflict("Мачът не чака потвърждение или резултатът вече е потвърден.");
+            throw MatchException.conflict("The match is not pending confirmation or the result has already been confirmed.");
         }
         if (match.getOpponentId() == null || match.getWinnerId() == null) {
-            throw MatchException.conflict("Липсва противник или победител за потвърждение.");
+            throw MatchException.conflict("Missing opponent or winner for confirmation.");
         }
 
         MatchPlayerPort playerPort = requirePlayerPort();
-        PlayerSummary creator = playerPort.findByIdAndClubId(match.getCreatorId(), clubId)
-                .orElseThrow(() -> MatchException.notFound("Създателят на мача не е намерен в клуба."));
-        PlayerSummary opponent = playerPort.findByIdAndClubId(match.getOpponentId(), clubId)
-                .orElseThrow(() -> MatchException.notFound("Противникът в мача не е намерен в клуба."));
+
+        // Lock both player rows in a single ordered query to prevent deadlocks and lost Elo updates
+        List<PlayerSummary> lockedPlayers = playerPort.findByIdsAndClubIdForUpdate(
+                List.of(match.getCreatorId(), match.getOpponentId()), clubId);
+
+        PlayerSummary creator = lockedPlayers.stream()
+                .filter(p -> p.id().equals(match.getCreatorId()))
+                .findFirst()
+                .orElseThrow(() -> MatchException.notFound("Player not found in the club."));
+        PlayerSummary opponent = lockedPlayers.stream()
+                .filter(p -> p.id().equals(match.getOpponentId()))
+                .findFirst()
+                .orElseThrow(() -> MatchException.notFound("Player not found in the club."));
 
         boolean creatorWon = match.getWinnerId().equals(creator.id());
         double creatorActualScore = creatorWon ? 1.0 : 0.0;
@@ -212,7 +221,7 @@ public class MatchService {
         match.setConfirmedByAdminId(adminId);
         TennisMatch saved = matchRepository.save(match);
 
-        Map<String, Object> payload = buildMatchPayload(saved, "Резултатът от мача е потвърден и Elo точките са обновени.");
+        Map<String, Object> payload = buildMatchPayload(saved, "The match result has been confirmed and Elo ratings have been updated.");
         notifyUser(clubId, creator.id(), EVENT_MATCH_CONFIRMED, payload);
         notifyUser(clubId, opponent.id(), EVENT_MATCH_CONFIRMED, payload);
 
@@ -225,20 +234,19 @@ public class MatchService {
 
         boolean isAdmin = "admin".equalsIgnoreCase(role);
         if (!isAdmin && !isParticipant(match, currentUserId)) {
-            throw MatchException.forbidden("Само участник в мача или администратор може да го отмени.");
+            throw MatchException.forbidden("Only a match participant or an administrator can cancel it.");
         }
-        if (match.getStatus() == MatchStatus.completed || match.getStatus() == MatchStatus.cancelled) {
-            throw MatchException.conflict("Завършен или вече отменен мач не може да бъде отменен.");
+        if (match.getStatus() == MatchStatus.completed
+                || match.getStatus() == MatchStatus.cancelled) {
+            throw MatchException.conflict("A completed or already cancelled match cannot be cancelled.");
         }
 
         match.setStatus(MatchStatus.cancelled);
         TennisMatch saved = matchRepository.save(match);
 
-        Map<String, Object> payload = buildMatchPayload(saved, "Мачът беше отменен.");
-        if (!saved.getCreatorId().equals(currentUserId)) {
-            notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_CANCELLED, payload);
-        }
-        if (saved.getOpponentId() != null && !saved.getOpponentId().equals(currentUserId)) {
+        Map<String, Object> payload = buildMatchPayload(saved, "The match has been cancelled.");
+        notifyUser(clubId, saved.getCreatorId(), EVENT_MATCH_CANCELLED, payload);
+        if (saved.getOpponentId() != null) {
             notifyUser(clubId, saved.getOpponentId(), EVENT_MATCH_CANCELLED, payload);
         }
 
@@ -269,18 +277,18 @@ public class MatchService {
 
     private TennisMatch lockMatchInClub(UUID matchId, UUID clubId) {
         return matchRepository.findByIdAndClubIdForUpdate(matchId, clubId)
-                .orElseThrow(() -> MatchException.notFound("Мачът не е намерен в този клуб."));
+                .orElseThrow(() -> MatchException.notFound("Match not found in this club."));
     }
 
     private void requirePlayerRole(String role) {
         if (!"player".equalsIgnoreCase(role)) {
-            throw MatchException.forbidden("Само играч може да извърши това действие.");
+            throw MatchException.forbidden("Only a user with the player role can perform this action.");
         }
     }
 
     private void validateSchedule(LocalDate date, LocalTime time) {
         if (date == null || time == null) {
-            throw MatchException.badRequest("Датата и часът на мача са задължителни.");
+            throw MatchException.badRequest("Match date and time are required.");
         }
     }
 
@@ -292,7 +300,7 @@ public class MatchService {
     private MatchPlayerPort requirePlayerPort() {
         MatchPlayerPort port = playerPortProvider.getIfAvailable();
         if (port == null) {
-            throw new IllegalStateException("MatchPlayerPort не е конфигуриран.");
+            throw new IllegalStateException("MatchPlayerPort is not configured.");
         }
         return port;
     }

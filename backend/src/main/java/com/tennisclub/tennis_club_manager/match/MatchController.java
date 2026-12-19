@@ -80,7 +80,7 @@ public class MatchController {
     ) {
         SessionUser user = sessionUserProvider.requireAuthenticatedUser(session);
         if (request == null) {
-            throw MatchException.badRequest("Липсват данни за създаване на мач.");
+            throw MatchException.badRequest("Missing data for creating a match.");
         }
         MatchDto created = matchService.createMatch(
                 user.clubId(),
@@ -116,7 +116,7 @@ public class MatchController {
     ) {
         SessionUser user = sessionUserProvider.requireAuthenticatedUser(session);
         if (request == null) {
-            throw MatchException.badRequest("Липсват нова дата и час.");
+            throw MatchException.badRequest("Missing new date and time.");
         }
         MatchDto updated = matchService.updateMatchSchedule(
                 user.clubId(),
@@ -136,7 +136,7 @@ public class MatchController {
     ) {
         SessionUser user = sessionUserProvider.requireAuthenticatedUser(session);
         if (request == null) {
-            throw MatchException.badRequest("Липсват данни за резултата от мача.");
+            throw MatchException.badRequest("Missing match result data.");
         }
         MatchDto updated = matchService.submitResult(
                 user.clubId(),
@@ -197,7 +197,7 @@ public class MatchController {
         try {
             return MatchStatus.valueOf(status.trim().toLowerCase());
         } catch (IllegalArgumentException ex) {
-            throw MatchException.badRequest("Невалиден статус на мач: " + status);
+            throw MatchException.badRequest("Invalid match status: " + status);
         }
     }
 }

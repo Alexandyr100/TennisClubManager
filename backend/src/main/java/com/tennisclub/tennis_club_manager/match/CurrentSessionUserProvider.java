@@ -29,7 +29,7 @@ public class CurrentSessionUserProvider {
         }
 
         if (session == null) {
-            throw new MatchException(HttpStatus.UNAUTHORIZED, "Необходим е вход в системата.");
+            throw new MatchException(HttpStatus.UNAUTHORIZED, "Authentication is required.");
         }
 
         UUID userId = parseUuid(session.getAttribute("userId"));
@@ -38,7 +38,7 @@ public class CurrentSessionUserProvider {
         String role = (roleAttr != null) ? roleAttr.toString().trim() : null;
 
         if (userId == null || clubId == null || role == null || role.isBlank()) {
-            throw new MatchException(HttpStatus.UNAUTHORIZED, "Невалидна или изтекла потребителска сесия.");
+            throw new MatchException(HttpStatus.UNAUTHORIZED, "Invalid or expired user session.");
         }
 
         return new SessionUser(userId, clubId, role);

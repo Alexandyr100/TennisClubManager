@@ -21,6 +21,8 @@ public interface MatchPlayerPort {
 
     Optional<PlayerSummary> findByIdAndClubId(UUID playerId, UUID clubId);
 
+    List<PlayerSummary> findByIdsAndClubIdForUpdate(List<UUID> playerIds, UUID clubId);
+
     List<PlayerSummary> findPlayersByClubIdOrderByEloDesc(UUID clubId);
 
     void updateEloRating(UUID playerId, UUID clubId, int newEloRating);
