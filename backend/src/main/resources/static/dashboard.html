@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Табло | Тенис клуб</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D4E157'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar" id="sidebar" aria-label="Навигация"></aside>
+
+        <main class="main" id="app">
+            <header class="page-head">
+                <div>
+                    <h1 class="page-head__title" id="welcome">Табло</h1>
+                    <p class="page-head__lead">Вашата седмица в клуба.</p>
+                </div>
+                <a class="btn btn--primary" href="trainings.html">Запиши се за тренировка</a>
+            </header>
+
+            <section class="stats" aria-label="Обобщение">
+                <article class="stat">
+                    <p class="stat__label">СЛЕДВАЩА ТРЕНИРОВКА</p>
+                    <p class="stat__value" id="next-training">Зареждане...</p>
+                    <p class="stat__text" id="next-training-info"></p>
+                    <span id="next-training-badge"></span>
+                </article>
+
+                <article class="stat stat--clay">
+                    <p class="stat__label">СЛЕДВАЩ МАЧ</p>
+                    <p class="stat__value" id="next-match">Зареждане...</p>
+                    <p class="stat__text" id="next-match-info"></p>
+                    <span id="next-match-badge"></span>
+                </article>
+
+                <article class="stat">
+                    <p class="stat__label">ВАШИЯТ РЕЙТИНГ</p>
+                    <p class="stat__value stat__value--big" id="rating">–</p>
+                    <p class="stat__text" id="rank"></p>
+                </article>
+
+                <article class="stat stat--clay">
+                    <p class="stat__label">ЧАКАТ ПОТВЪРЖДЕНИЕ</p>
+                    <p class="stat__value" id="pending-count">–</p>
+                    <p class="stat__text" id="pending-info"></p>
+                    <a class="link-btn" id="pending-link" href="matches-mine.html" hidden>Към мачовете</a>
+                </article>
+            </section>
+
+            <div class="panels">
+                <section class="panel" aria-labelledby="upcoming-title">
+                    <h2 class="panel__title" id="upcoming-title">Предстоящи участия</h2>
+                    <ul class="rows" id="upcoming-list"></ul>
+                    <p class="state" id="upcoming-state">Зареждане...</p>
+                    <a class="link-btn" href="reservations.html">Всички мои резервации</a>
+                </section>
+
+                <section class="panel" aria-labelledby="recent-title">
+                    <h2 class="panel__title" id="recent-title">Последни мачове</h2>
+                    <ul class="rows" id="recent-list"></ul>
+                    <p class="state" id="recent-state">Зареждане...</p>
+                    <a class="link-btn" href="matches-history.html">Цялата история</a>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/dashboard.js"></script>
+</body>
+</html>
