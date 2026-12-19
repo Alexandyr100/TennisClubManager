@@ -6,10 +6,13 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-tennis_club_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      TZ: Europe/Sofia
+      PGTZ: Europe/Sofia
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-tennis_club_db}"]
       interval: 5s
@@ -30,8 +33,9 @@ services:
       DB_USER: ${POSTGRES_USER:-postgres}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
-      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Tennis Club Platform}
+      BREVO_SENDER_NAME: ${BREVO_SENDER_NAME:-Тенис клуб}
       BREVO_SENDER_EMAIL: ${BREVO_SENDER_EMAIL:-no-reply@tennisclub.local}
+      TZ: Europe/Sofia
     ports:
       - "8080:8080"
     networks:
