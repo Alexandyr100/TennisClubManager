@@ -717,4 +717,218 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         assertEquals(0L, result.getFirst().mainPlayersCount());
         assertEquals(0L, result.getFirst().reservePlayersCount());
     }
+
+    @Test
+    void test12_concurrentIndividualSlotUpdateAndBooking_keepsConsistentState()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Update Booking Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(12);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        UUID slotId = slot.getId();
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.updateSlot(
+                        clubId,
+                        coachId,
+                        slotId,
+                        date,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                ),
+
+                () -> individualTrainingService.bookSlot(
+                        clubId,
+                        slotId,
+                        playerId
+                )
+        ));
+
+        assertTrue(
+                result.successCount() >= 1,
+                "At least the booking must succeed"
+        );
+
+        assertEquals(
+                2,
+                result.successCount() + result.failureCount(),
+                "Both concurrent operations must finish"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slotId)
+                        .orElseThrow();
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.booked,
+                savedSlot.getStatus()
+        );
+
+        IndividualTrainingReservation reservation =
+                individualReservationRepository.findBySlotIdAndStatus(
+                        slotId,
+                        IndividualTrainingReservation.ReservationStatus.booked
+                ).orElseThrow();
+
+        assertEquals(playerId, reservation.getPlayerId());
+
+        boolean updatedFirst =
+                savedSlot.getStartTime().equals(LocalTime.of(14, 0));
+
+        boolean bookedFirst =
+                savedSlot.getStartTime().equals(LocalTime.of(10, 0));
+
+        assertTrue(
+                updatedFirst || bookedFirst,
+                "The slot must retain either its original or updated schedule"
+        );
+
+        if (updatedFirst) {
+
+            assertEquals(
+                    LocalTime.of(15, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(2, result.successCount());
+            assertEquals(0, result.failureCount());
+
+        } else {
+
+            assertEquals(
+                    LocalTime.of(11, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(1, result.successCount());
+            assertEquals(1, result.failureCount());
+        }
+    }
+
+    @Test
+    void test13_concurrentIndividualUpdateAndGroupCreation_preventsCoachConflict()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Update Group Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+
+        LocalDate date = LocalDate.now().plusDays(13);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.updateSlot(
+                        clubId,
+                        coachId,
+                        slot.getId(),
+                        date,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                ),
+
+                () -> groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(14, 30),
+                        LocalTime.of(15, 30),
+                        "Intermediate"
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Only one conflicting operation should succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The other operation must be rejected"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slot.getId())
+                        .orElseThrow();
+
+        List<GroupTraining> scheduledGroups =
+                groupTrainingRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                                clubId,
+                                coachId,
+                                date,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        if (savedSlot.getStartTime().equals(LocalTime.of(14, 0))) {
+
+            assertEquals(
+                    LocalTime.of(15, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertTrue(
+                    scheduledGroups.isEmpty(),
+                    "Overlapping group training must not be created"
+            );
+
+        } else {
+
+            assertEquals(
+                    LocalTime.of(10, 0),
+                    savedSlot.getStartTime()
+            );
+
+            assertEquals(
+                    LocalTime.of(11, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(
+                    1,
+                    scheduledGroups.size(),
+                    "Exactly one group training should exist"
+            );
+
+            GroupTraining group = scheduledGroups.getFirst();
+
+            assertEquals(
+                    LocalTime.of(14, 30),
+                    group.getStartTime()
+            );
+
+            assertEquals(
+                    LocalTime.of(15, 30),
+                    group.getEndTime()
+            );
+        }
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.available,
+                savedSlot.getStatus()
+        );
+    }
+
 }

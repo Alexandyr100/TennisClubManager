@@ -870,4 +870,297 @@ class IndividualTrainingControllerTest {
                 slotId
         );
     }
+
+    @Test
+    void updateSlot_shouldReturnOkWhenSuccessful() {
+
+        UUID slotId = UUID.randomUUID();
+
+        LocalDate newDate = futureDate.plusDays(2);
+        LocalTime newStart = LocalTime.of(14, 0);
+        LocalTime newEnd = LocalTime.of(15, 0);
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        newDate,
+                        newStart,
+                        newEnd
+                );
+
+        IndividualTrainingSlot updatedSlot =
+                new IndividualTrainingSlot(
+                        clubId,
+                        coachId,
+                        newDate,
+                        newStart,
+                        newEnd
+                );
+
+        when(trainingService.updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                newDate,
+                newStart,
+                newEnd
+        )).thenReturn(updatedSlot);
+
+        ResponseEntity<IndividualTrainingSlotResponse> response =
+                controller.updateSlot(
+                        slotId,
+                        request,
+                        authentication(coachId, "COACH")
+                );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+
+        assertEquals(coachId, response.getBody().coachId());
+        assertEquals(newDate, response.getBody().scheduledDate());
+        assertEquals(newStart, response.getBody().startTime());
+        assertEquals(newEnd, response.getBody().endTime());
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.available,
+                response.getBody().status()
+        );
+
+        verify(trainingService).updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                newDate,
+                newStart,
+                newEnd
+        );
+    }
+
+    @Test
+    void updateSlot_shouldRejectPlayerRole() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        Authentication playerAuthentication =
+                authentication(UUID.randomUUID(), "PLAYER");
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                playerAuthentication
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                exception.getStatusCode()
+        );
+
+        verifyNoInteractions(trainingService);
+    }
+
+    @Test
+    void updateSlot_shouldRejectUnauthenticatedUser() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                null
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                exception.getStatusCode()
+        );
+
+        verifyNoInteractions(trainingService);
+    }
+
+    @Test
+    void updateSlot_shouldReturnNotFoundForMissingSlot() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        when(trainingService.updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                request.scheduledDate(),
+                request.startTime(),
+                request.endTime()
+        )).thenThrow(
+                new IndividualTrainingNotFoundException(
+                        "Training slot not found"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                exception.getStatusCode()
+        );
+    }
+
+    @Test
+    void updateSlot_shouldReturnBadRequestForInvalidTimeRange() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(16, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        when(trainingService.updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                request.scheduledDate(),
+                request.startTime(),
+                request.endTime()
+        )).thenThrow(
+                new IllegalArgumentException(
+                        "End time must be after start time"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                exception.getStatusCode()
+        );
+    }
+
+
+    @Test
+    void updateSlot_shouldReturnConflictForOverlappingTraining() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        when(trainingService.updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                request.scheduledDate(),
+                request.startTime(),
+                request.endTime()
+        )).thenThrow(
+                new IllegalStateException(
+                        "Coach already has an overlapping individual training slot"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                exception.getStatusCode()
+        );
+    }
+
+    @Test
+    void updateSlot_shouldReturnConflictForBookedSlot() {
+
+        UUID slotId = UUID.randomUUID();
+
+        UpdateIndividualTrainingSlotRequest request =
+                new UpdateIndividualTrainingSlotRequest(
+                        futureDate,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                );
+
+        when(trainingService.updateSlot(
+                clubId,
+                coachId,
+                slotId,
+                request.scheduledDate(),
+                request.startTime(),
+                request.endTime()
+        )).thenThrow(
+                new IllegalStateException(
+                        "Only available training slots can be updated"
+                )
+        );
+
+        ResponseStatusException exception =
+                assertThrows(
+                        ResponseStatusException.class,
+                        () -> controller.updateSlot(
+                                slotId,
+                                request,
+                                authentication(coachId, "COACH")
+                        )
+                );
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                exception.getStatusCode()
+        );
+    }
+
 }

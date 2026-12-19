@@ -301,5 +301,53 @@ public class IndividualTrainingController {
             );
         }
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<IndividualTrainingSlotResponse> updateSlot(
+            @PathVariable("id") UUID slotId,
+            @Valid @RequestBody UpdateIndividualTrainingSlotRequest request,
+            Authentication authentication
+    ) {
+        TrainingPrincipal principal =
+                requirePrincipal(authentication, "COACH");
+
+        try {
+            IndividualTrainingSlot updatedSlot =
+                    trainingService.updateSlot(
+                            principal.getClubId(),
+                            principal.getUserId(),
+                            slotId,
+                            request.scheduledDate(),
+                            request.startTime(),
+                            request.endTime()
+                    );
+
+            return ResponseEntity.ok(
+                    IndividualTrainingSlotResponse.from(updatedSlot)
+            );
+
+        } catch (IndividualTrainingNotFoundException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    exception.getMessage(),
+                    exception
+            );
+
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    exception.getMessage(),
+                    exception
+            );
+
+        } catch (IllegalStateException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    exception.getMessage(),
+                    exception
+            );
+        }
+    }
+
 }
 

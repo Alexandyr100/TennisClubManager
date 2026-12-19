@@ -416,6 +416,136 @@ public class IndividualTrainingService {
         return slotRepository.save(slot);
     }
 
+    @Transactional
+    public IndividualTrainingSlot updateSlot(
+            UUID clubId,
+            UUID coachId,
+            UUID slotId,
+            LocalDate scheduledDate,
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(coachId);
+        Objects.requireNonNull(slotId);
+        Objects.requireNonNull(scheduledDate);
+        Objects.requireNonNull(startTime);
+        Objects.requireNonNull(endTime);
+
+        trainingActorLock.lockClub(clubId);
+        trainingActorLock.lockCoach(coachId);
+
+        IndividualTrainingSlot slot = slotRepository
+                .findByIdAndClubIdForUpdate(slotId, clubId)
+                .orElseThrow(() ->
+                        new IndividualTrainingNotFoundException(
+                                "Training slot not found"
+                        )
+                );
+
+        if (!slot.getCoachId().equals(coachId)) {
+            throw new IndividualTrainingNotFoundException(
+                    "Training slot not found"
+            );
+        }
+
+        if (slot.getStatus()
+                != IndividualTrainingSlot.SlotStatus.available) {
+            throw new IllegalStateException(
+                    "Only available training slots can be updated"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        LocalDateTime currentStart = LocalDateTime.of(
+                slot.getScheduledDate(),
+                slot.getStartTime()
+        );
+
+        if (!currentStart.isAfter(now)) {
+            throw new IllegalStateException(
+                    "Training slot has already started"
+            );
+        }
+
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException(
+                    "End time must be after start time"
+            );
+        }
+
+        LocalDateTime newStart = LocalDateTime.of(
+                scheduledDate,
+                startTime
+        );
+
+        if (!newStart.isAfter(now)) {
+            throw new IllegalStateException(
+                    "Training slot must be in the future"
+            );
+        }
+
+        List<IndividualTrainingSlot> existingSlots =
+                slotRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatusIn(
+                                clubId,
+                                coachId,
+                                scheduledDate,
+                                List.of(
+                                        IndividualTrainingSlot.SlotStatus.available,
+                                        IndividualTrainingSlot.SlotStatus.booked
+                                )
+                        );
+
+        for (IndividualTrainingSlot existing : existingSlots) {
+
+            if (slotId.equals(existing.getId())) {
+                continue;
+            }
+
+            boolean overlaps =
+                    startTime.isBefore(existing.getEndTime())
+                            && existing.getStartTime().isBefore(endTime);
+
+            if (overlaps) {
+                throw new IllegalStateException(
+                        "Coach already has an overlapping individual training slot"
+                );
+            }
+        }
+
+        List<GroupTraining> groupTrainings =
+                groupTrainingRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                                clubId,
+                                coachId,
+                                scheduledDate,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        for (GroupTraining groupTraining : groupTrainings) {
+
+            boolean overlaps =
+                    startTime.isBefore(groupTraining.getEndTime())
+                            && groupTraining.getStartTime().isBefore(endTime);
+
+            if (overlaps) {
+                throw new IllegalStateException(
+                        "Coach has an overlapping group training"
+                );
+            }
+        }
+
+        slot.updateSchedule(
+                scheduledDate,
+                startTime,
+                endTime
+        );
+
+        return slotRepository.save(slot);
+    }
+
     private void ensureNoOverlappingGroupTraining(
             UUID clubId,
             UUID playerId,
