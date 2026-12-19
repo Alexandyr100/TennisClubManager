@@ -14,6 +14,8 @@ function resultWinner(match) {
 function resultRow(match) {
     const confirm = el('button', { class: 'btn btn--primary btn--small', type: 'button', text: 'Потвърди резултата' });
     confirm.addEventListener('click', () => confirmResult(match, confirm));
+    const reject = el('button', { class: 'btn btn--danger btn--small', type: 'button', text: 'Отхвърли' });
+    reject.addEventListener('click', () => rejectResult(match, reject));
     const winner = resultWinner(match);
     const details = [
         match.score ? `Резултат: ${match.score}` : '',
@@ -28,7 +30,7 @@ function resultRow(match) {
             details ? el('span', { class: 'rows__sub', text: details }) : null
         ),
         badge(MATCH_STATUS_LABELS.pending_confirmation, 'reserve'),
-        el('div', { class: 'rows__actions' }, confirm)
+        el('div', { class: 'rows__actions' }, confirm, reject)
     );
 }
 
@@ -61,6 +63,23 @@ async function confirmResult(match, button) {
         method: 'POST',
         errors: { 409: 'Резултатът вече е потвърден или мачът не чака потвърждение.' }
     }), 'Резултатът е потвърден и ранглистата е обновена.');
+    if (result !== undefined) {
+        loadResults();
+    }
+}
+
+async function rejectResult(match, button) {
+    const confirmed = await askConfirm(
+        `Да отхвърлим ли резултата ${match.score || ''} от мача ${match.creatorName} срещу ${match.opponentName}? Мачът ще бъде отменен, а рейтингът няма да се промени.`,
+        'Отхвърли'
+    );
+    if (!confirmed) {
+        return;
+    }
+    const result = await runAction(button, () => apiRequest(`/api/matches/${match.id}/cancel`, {
+        method: 'POST',
+        errors: { 409: 'Резултатът вече е потвърден или мачът е отменен.' }
+    }), 'Резултатът е отхвърлен и мачът е отменен.');
     if (result !== undefined) {
         loadResults();
     }
