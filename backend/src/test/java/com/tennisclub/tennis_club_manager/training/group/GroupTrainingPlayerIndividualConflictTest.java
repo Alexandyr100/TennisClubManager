@@ -23,6 +23,12 @@ import static org.mockito.Mockito.*;
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
 import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
+import com.tennisclub.tennis_club_manager.User;
+import com.tennisclub.tennis_club_manager.UserRepo;
+import com.tennisclub.tennis_club_manager.Role;
+
+import org.junit.jupiter.api.BeforeEach;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingPlayerIndividualConflictTest {
 
@@ -41,8 +47,23 @@ class GroupTrainingPlayerIndividualConflictTest {
     @Mock
     private TrainingNotifier trainingNotifier;
 
+    @Mock
+    private UserRepo userRepo;
+
     @InjectMocks
     private GroupTrainingService service;
+
+    @BeforeEach
+    void setupValidCoach() {
+        User coach = User.builder()
+                .role(Role.coach)
+                .build();
+
+        lenient().when(userRepo.findByIdAndClubId(
+                any(UUID.class),
+                any(UUID.class)
+        )).thenReturn(Optional.of(coach));
+    }
 
     @Test
     void shouldRejectPlayerWithOverlappingIndividualTraining() {

@@ -25,6 +25,10 @@ import static org.mockito.ArgumentMatchers.any;
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
 import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 
+import com.tennisclub.tennis_club_manager.User;
+import com.tennisclub.tennis_club_manager.UserRepo;
+import com.tennisclub.tennis_club_manager.Role;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingUpdatePlayerConflictTest {
 
@@ -42,6 +46,9 @@ class GroupTrainingUpdatePlayerConflictTest {
 
     @Mock
     private TrainingNotifier trainingNotifier;
+
+    @Mock
+    private UserRepo userRepo;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -73,10 +80,20 @@ class GroupTrainingUpdatePlayerConflictTest {
                 "BEGINNER"
         );
 
+        User coach = User.builder()
+                .role(Role.coach)
+                .build();
+
+        lenient().when(userRepo.findByIdAndClubId(
+                coachId,
+                clubId
+        )).thenReturn(Optional.of(coach));
+
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId,
                 clubId
         )).thenReturn(Optional.of(training));
+
     }
 
     @Test

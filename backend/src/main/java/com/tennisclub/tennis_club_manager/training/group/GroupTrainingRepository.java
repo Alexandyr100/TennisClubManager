@@ -48,6 +48,14 @@ public interface GroupTrainingRepository
             @Param("clubId") UUID clubId
     );
 
+    List<GroupTraining>
+    findByClubIdAndScheduledDateBetweenAndStatusOrderByScheduledDateAscStartTimeAsc(
+            UUID clubId,
+            LocalDate startDate,
+            LocalDate endDate,
+            GroupTraining.TrainingStatus status
+    );
+
     @Query(value = """
             SELECT CAST(id AS varchar) AS id, first_name || ' ' || last_name AS name
             FROM users

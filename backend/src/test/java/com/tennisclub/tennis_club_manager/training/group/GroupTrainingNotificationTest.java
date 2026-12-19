@@ -1,5 +1,6 @@
 package com.tennisclub.tennis_club_manager.training.group;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -7,6 +8,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import com.tennisclub.tennis_club_manager.Role;
+import com.tennisclub.tennis_club_manager.User;
+import com.tennisclub.tennis_club_manager.UserRepo;
 import com.tennisclub.tennis_club_manager.training.TrainingActorLock;
 import com.tennisclub.tennis_club_manager.training.TrainingNotifier;
 import com.tennisclub.tennis_club_manager.training.individual.IndividualTrainingRepository;
@@ -42,6 +46,9 @@ class GroupTrainingNotificationTest {
     @Mock
     private TrainingNotifier trainingNotifier;
 
+    @Mock
+    private UserRepo userRepo;
+
     @InjectMocks
     private GroupTrainingService service;
 
@@ -49,6 +56,12 @@ class GroupTrainingNotificationTest {
     private final UUID trainingId = UUID.randomUUID();
     private final UUID coachId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
+
+    @BeforeEach
+    void setupValidCoach() {
+        when(userRepo.findByIdAndClubId(any(UUID.class), any(UUID.class)))
+                .thenReturn(Optional.of(User.builder().role(Role.coach).build()));
+    }
 
     private GroupTraining training() {
         GroupTraining training = new GroupTraining(
