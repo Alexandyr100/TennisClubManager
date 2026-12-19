@@ -421,7 +421,6 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Disabled("Fails until enrolling in a training that is not found answers 404 instead of 400")
     @Test
     void enrollingInAnotherClubsTrainingShouldReturn404() throws Exception {
         UUID training = createGroupTraining(account(clubA, "coach"));
@@ -431,7 +430,6 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
-    @Disabled("Fails until GroupTrainingService checks that coachId is a coach of the same club")
     @Test
     void adminCannotAssignACoachFromAnotherClub() throws Exception {
         Account foreignCoach = account(clubB, "coach");
