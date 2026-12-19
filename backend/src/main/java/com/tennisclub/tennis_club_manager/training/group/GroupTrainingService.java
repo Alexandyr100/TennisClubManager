@@ -1058,6 +1058,7 @@ public class GroupTrainingService {
 
             for (GroupEnrollment other : otherEnrollments) {
 
+                // Ignore the training currently being edited
                 if (trainingId.equals(other.getGroupTrainingId())) {
                     continue;
                 }

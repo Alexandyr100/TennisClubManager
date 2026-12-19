@@ -47,6 +47,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
     @Autowired
     private IndividualTrainingRepository individualTrainingRepository;
 
+    // Test 1 — Double individual reservation on the same slot
     @Test
     void test1_concurrentDoubleIndividualBooking_allowsOnlyOneActiveReservation() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -89,6 +90,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         ), "Only the winning player is notified");
     }
 
+    // Test 2 — Last main spot in group training (3 main -> 2 concurrent enrollments -> 4 main + 1 reserve)
     @Test
     void test2_concurrentEnrollmentForLastMainSpot_keepsCapacityAtFourMainAndOneReserve() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -135,6 +137,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         assertEquals(1, reserves.getFirst().getQueuePosition());
     }
 
+    // Test 3 — Overlapping reservations for the same player (individual + group)
     @Test
     void test3_concurrentOverlappingPlayerReservations_preventsConflictingActiveBookings() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -183,6 +186,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 "Player must have exactly one of the two overlapping active bookings, never both");
     }
 
+    // Test 4 — Coach schedule conflict (concurrent group training + individual slot creation)
     @Test
     void test4_concurrentCoachScheduleConflict_createsOnlyOneActiveTraining() throws Exception {
         UUID clubId = insertClub("TC Concurrency");
@@ -232,6 +236,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
                 "Coach must have exactly one active training/slot in the overlapping period");
     }
 
+    // Test 5 — Reserve auto-promotion vs. concurrent individual booking by the reserve player
     @Test
     void test5_concurrentReservePromotionAndIndividualBooking_doesNotCreatePlayerConflict() throws Exception {
         UUID clubId = insertClub("TC Concurrency");

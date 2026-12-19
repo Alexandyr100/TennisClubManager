@@ -307,6 +307,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                 null
         ));
 
+        // Second active enrollment (even as reserve) for same player + training must fail
         assertThrows(DataIntegrityViolationException.class, () ->
                 groupEnrollmentRepository.saveAndFlush(new GroupEnrollment(
                         training.getId(),
@@ -316,6 +317,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                 ))
         );
 
+        // After cancellation, re-enrolling must succeed
         first.cancel();
         groupEnrollmentRepository.saveAndFlush(first);
 
@@ -371,6 +373,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
         UUID playerId = insertUser(clubId, "player", "p1");
         LocalDate date = LocalDate.now().plusDays(3);
 
+        // Invalid time interval on group_trainings (end_time <= start_time)
         assertThrows(DataIntegrityViolationException.class, () ->
                 jdbcTemplate.update("""
                         INSERT INTO group_trainings (club_id, coach_id, scheduled_date, start_time, end_time, level, status)
@@ -378,6 +381,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                         """, clubId, coachId, date)
         );
 
+        // Invalid time interval on individual_trainings (end_time == start_time)
         assertThrows(DataIntegrityViolationException.class, () ->
                 jdbcTemplate.update("""
                         INSERT INTO individual_trainings (club_id, coach_id, scheduled_date, start_time, end_time, status)
@@ -385,6 +389,7 @@ class TrainingDatabaseIntegrationTest extends AbstractPostgresIntegrationTest {
                         """, clubId, coachId, date)
         );
 
+        // Invalid queue_position on group_enrollments (main with non-null queue_position)
         GroupTraining training = groupTrainingRepository.saveAndFlush(
                 new GroupTraining(clubId, coachId, date, LocalTime.of(10, 0), LocalTime.of(11, 0), "Open")
         );

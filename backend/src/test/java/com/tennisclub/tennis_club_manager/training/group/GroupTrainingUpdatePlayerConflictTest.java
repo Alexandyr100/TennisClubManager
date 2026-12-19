@@ -157,6 +157,7 @@ class GroupTrainingUpdatePlayerConflictTest {
                 exception.getMessage()
         );
 
+        // Original time must remain unchanged
         assertEquals(
                 LocalTime.of(9, 0),
                 training.getStartTime()

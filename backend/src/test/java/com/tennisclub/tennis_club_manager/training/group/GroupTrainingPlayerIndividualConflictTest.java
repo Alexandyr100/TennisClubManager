@@ -209,6 +209,7 @@ class GroupTrainingPlayerIndividualConflictTest {
                 trainingId, clubId
         )).thenReturn(Optional.of(training));
 
+        // All 4 main positions are occupied
         when(enrollmentRepository.countByGroupTrainingIdAndStatus(
                 trainingId,
                 GroupEnrollment.EnrollmentStatus.main

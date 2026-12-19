@@ -56,6 +56,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         clubB = insertClub("Club B");
     }
 
+    // ---------- roles and login ----------
+
     @Test
     void guestGets401() throws Exception {
         mvc.perform(post("/api/individual-trainings/slots")
@@ -92,6 +94,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(groupJson(UUID.randomUUID())))
                 .andExpect(status().isForbidden());
     }
+
+    // ---------- acting in someone else's name ----------
 
     @Test
     void playerCannotEnrollSomeoneElseByPuttingTheirIdInTheBody() throws Exception {
@@ -173,6 +177,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(post("/api/individual-trainings/{id}/book", slot).session(login(account(clubA, "player"))))
                 .andExpect(status().isConflict());
     }
+
+    // ---------- other people's reservations, slots and trainings ----------
 
     @Test
     void playerCannotCancelAnotherPlayersBooking() throws Exception {
@@ -315,6 +321,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 "SELECT status::text FROM group_trainings WHERE id = ?", String.class, training));
     }
 
+    // ---------- other clubs ----------
+
     @Test
     void playerFromAnotherClubCannotSeeOrBook() throws Exception {
         UUID slot = publishSlot(login(account(clubA, "coach")));
@@ -349,6 +357,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         mvc.perform(delete("/api/group-trainings/{id}", training).session(login(account(clubB, "admin"))))
                 .andExpect(status().isNotFound());
     }
+
+    // ---------- membership is checked on every request ----------
 
     @Test
     void demotedCoachLosesRightsImmediately() throws Exception {
@@ -400,6 +410,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
                 "SELECT count(*) FROM individual_trainings WHERE player_id IS NOT NULL", Integer.class));
     }
 
+    // ---------- known gaps in the training modules (enable when fixed) ----------
+
     @Test
     void bookingASlotInAnotherClubShouldReturn404() throws Exception {
         UUID slot = publishSlot(login(account(clubA, "coach")));
@@ -430,6 +442,8 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         assertEquals(0, jdbcTemplate.queryForObject("SELECT count(*) FROM group_trainings", Integer.class));
     }
 
+    // ---------- helpers ----------
+
     private Account account(UUID clubId, String role) {
         UUID id = insertUser(clubId, role, role);
         jdbcTemplate.update("UPDATE users SET password_hash = ? WHERE id = ?",
@@ -453,6 +467,7 @@ class TrainingSecurityIntegrationTest extends AbstractPostgresIntegrationTest {
         return jdbcTemplate.queryForObject("SELECT id FROM individual_trainings", UUID.class);
     }
 
+    /** A club A admin creates a group training led by the given coach. */
     private UUID createGroupTraining(Account coach) throws Exception {
         mvc.perform(post("/api/group-trainings").session(login(account(clubA, "admin")))
                         .contentType(MediaType.APPLICATION_JSON).content(groupJson(coach.id())))

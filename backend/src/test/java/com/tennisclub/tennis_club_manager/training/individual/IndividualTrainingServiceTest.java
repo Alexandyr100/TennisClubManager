@@ -1052,6 +1052,7 @@ class IndividualTrainingServiceTest {
                 .individualCancelled(any(), any(), anyBoolean());
     }
 
+    // 21. Return all available slots for a selected date
     @Test
     void shouldReturnAvailableSlotsByDate() {
 

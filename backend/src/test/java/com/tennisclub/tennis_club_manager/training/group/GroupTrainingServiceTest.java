@@ -1261,6 +1261,7 @@ class GroupTrainingServiceTest {
 
         mockTraining(training);
 
+        // All four main places are occupied
         when(enrollmentRepository.countByGroupTrainingIdAndStatus(
                 trainingId,
                 GroupEnrollment.EnrollmentStatus.main
@@ -1285,6 +1286,7 @@ class GroupTrainingServiceTest {
 
         assertEquals(1, result.getQueuePosition());
 
+        // Conflict checks are only required for MAIN
         verify(enrollmentRepository, never())
                 .findByPlayerIdAndStatus(
                         playerId,
@@ -1441,6 +1443,7 @@ class GroupTrainingServiceTest {
                 2
         );
 
+        // First reserve has another main training
         GroupEnrollment conflictingEnrollment =
                 new GroupEnrollment(
                         otherTrainingId,
