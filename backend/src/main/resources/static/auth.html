@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход и регистрация | Тенис клуб</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D4E157'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="auth">
+        <aside class="auth__brand">
+            <div class="auth__top">
+                <a class="logo" href="mainPage.html">Тенис клуб</a>
+                <nav class="nav" id="site-nav" aria-label="Основно меню">
+                    <a class="nav__link" href="mainPage.html">Начало</a>
+                    <a class="btn btn--outline btn--small" href="auth.html">Вход</a>
+                    <a class="btn btn--primary btn--small" href="auth.html#register">Регистрация</a>
+                </nav>
+            </div>
+
+            <div class="auth__brand-center">
+                <svg class="court" viewBox="0 0 300 400" role="img" aria-label="Тенис корт, изглед отгоре">
+                    <rect class="court__surface" x="10" y="10" width="280" height="380" rx="14"/>
+                    <g class="court__lines">
+                        <rect x="30" y="30" width="240" height="340"/>
+                        <rect x="60" y="30" width="180" height="340"/>
+                        <line x1="60" y1="110" x2="240" y2="110"/>
+                        <line x1="60" y1="290" x2="240" y2="290"/>
+                        <line x1="150" y1="110" x2="150" y2="290"/>
+                    </g>
+                    <line class="court__net" x1="20" y1="200" x2="280" y2="200"/>
+                    <circle class="court__ball" cx="205" cy="150" r="14"/>
+                </svg>
+                <p class="auth__tagline">Твоят клуб. Твоите тренировки.</p>
+            </div>
+
+            <p class="auth__note">Тренировки, мачове и ранглиста на едно място.</p>
+        </aside>
+
+        <main class="auth__panel">
+            <div class="switch" role="tablist" aria-label="Вход или регистрация">
+                <button class="switch__btn" type="button" role="tab" id="tab-login" aria-controls="login-screen" aria-selected="true">Вход</button>
+                <button class="switch__btn" type="button" role="tab" id="tab-register" aria-controls="register-screen" aria-selected="false">Регистрация</button>
+            </div>
+
+            <section id="login-screen" role="tabpanel" aria-labelledby="tab-login">
+                <form class="form" id="login-form" novalidate>
+                    <div>
+                        <h1 class="form__title">Вход</h1>
+                        <p class="form__lead">Влезте с имейла и паролата си.</p>
+                    </div>
+
+                    <p class="form__error" id="login-error" role="alert" hidden></p>
+
+                    <div class="field">
+                        <label class="field__label" for="login-email">Имейл</label>
+                        <input class="field__input" id="login-email" name="email" type="email" autocomplete="email" placeholder="ime@primer.bg" required aria-describedby="login-email-error">
+                        <p class="field__error" id="login-email-error" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="login-password">Парола</label>
+                        <input class="field__input" id="login-password" name="password" type="password" autocomplete="current-password" required aria-describedby="login-password-error">
+                        <p class="field__error" id="login-password-error" hidden></p>
+                    </div>
+
+                    <button class="btn btn--primary btn--block" type="submit">Вход</button>
+
+                    <p class="form__alt">Нямате профил? <a class="form__link" href="auth.html#register">Регистрация</a></p>
+                </form>
+            </section>
+
+            <section id="register-screen" role="tabpanel" aria-labelledby="tab-register" hidden>
+                <form class="form" id="register-form" novalidate>
+                    <div>
+                        <h1 class="form__title">Регистрация</h1>
+                        <p class="form__lead">Създайте профил, за да се записвате за тренировки и мачове.</p>
+                    </div>
+
+                    <p class="form__error" id="register-error" role="alert" hidden></p>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label class="field__label" for="first-name">Име</label>
+                            <input class="field__input" id="first-name" name="firstName" type="text" maxlength="100" autocomplete="given-name" required aria-describedby="first-name-error">
+                            <p class="field__error" id="first-name-error" hidden></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="last-name">Фамилия</label>
+                            <input class="field__input" id="last-name" name="lastName" type="text" maxlength="100" autocomplete="family-name" required aria-describedby="last-name-error">
+                            <p class="field__error" id="last-name-error" hidden></p>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="register-email">Имейл</label>
+                        <input class="field__input" id="register-email" name="email" type="email" maxlength="255" autocomplete="email" placeholder="ime@primer.bg" required aria-describedby="register-email-error">
+                        <p class="field__error" id="register-email-error" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="register-password">Парола</label>
+                        <input class="field__input" id="register-password" name="password" type="password" autocomplete="new-password" required aria-describedby="register-password-hint register-password-error">
+                        <p class="field__hint" id="register-password-hint">Поне 8 символа.</p>
+                        <p class="field__error" id="register-password-error" hidden></p>
+                    </div>
+
+                    <div class="field">
+                        <label class="field__label" for="club">Клуб</label>
+                        <select class="field__input field__select" id="club" name="clubId" required aria-describedby="club-error">
+                            <option value="">Зареждане на клубовете...</option>
+                        </select>
+                        <p class="field__error" id="club-error" hidden></p>
+                    </div>
+
+                    <div class="field" id="club-preview" hidden>
+                        <p class="map-address" id="club-address"></p>
+                        <div class="map map--small" id="club-map" role="region" aria-label="Карта с местоположението на клуба"></div>
+                    </div>
+
+                    <details class="policy">
+                        <summary>Политика за защита на личните данни</summary>
+                        <p>Пазим двете ви имена, имейла, клуба, ролята и участията ви в тренировки и мачове. Използваме ги само за организацията на клуба и за известията към вас.</p>
+                        <p>Паролата се пази само като защитен хеш. Имейлът ви не се показва в ранглистата и в списъците с мачове. От профила си можете по всяко време да изтеглите своите данни.</p>
+                    </details>
+
+                    <label class="check">
+                        <input type="checkbox" id="privacy" name="privacyPolicyAccepted" required aria-describedby="privacy-error">
+                        <span>Съгласен съм с политиката за защита на личните данни</span>
+                    </label>
+                    <p class="field__error" id="privacy-error" hidden></p>
+
+                    <button class="btn btn--primary btn--block" type="submit">Създай профил</button>
+
+                    <p class="form__alt">Вече имате профил? <a class="form__link" href="auth.html">Вход</a></p>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/auth-page.js"></script>
+</body>
+</html>
