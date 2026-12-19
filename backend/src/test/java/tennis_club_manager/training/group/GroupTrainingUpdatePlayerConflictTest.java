@@ -26,6 +26,10 @@ import static org.mockito.ArgumentMatchers.any;
 
 import tennis_club_manager.training.TrainingActorLock;
 
+import tennis_club_manager.User;
+import tennis_club_manager.UserRepo;
+import tennis_club_manager.Role;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingUpdatePlayerConflictTest {
 
@@ -43,6 +47,9 @@ class GroupTrainingUpdatePlayerConflictTest {
 
     @Mock
     private TrainingActorLock trainingActorLock;
+
+    @Mock
+    private UserRepo userRepo;
 
     @InjectMocks
     private GroupTrainingService service;
@@ -65,7 +72,6 @@ class GroupTrainingUpdatePlayerConflictTest {
 
         futureDate = LocalDate.now().plusDays(30);
 
-        // Original training: 09:00 - 10:00
         training = new GroupTraining(
                 clubId,
                 coachId,
@@ -75,10 +81,20 @@ class GroupTrainingUpdatePlayerConflictTest {
                 "BEGINNER"
         );
 
+        User coach = User.builder()
+                .role(Role.coach)
+                .build();
+
+        lenient().when(userRepo.findByIdAndClubId(
+                coachId,
+                clubId
+        )).thenReturn(Optional.of(coach));
+
         when(trainingRepository.findByIdAndClubIdForUpdate(
                 trainingId,
                 clubId
         )).thenReturn(Optional.of(training));
+
     }
 
     @Test

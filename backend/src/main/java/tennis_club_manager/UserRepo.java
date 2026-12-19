@@ -16,4 +16,10 @@ public interface UserRepo extends JpaRepository<User, UUID> {
     List<User> findByClubId(UUID clubId);
 
     Optional<User> findByIdAndClubId(UUID id, UUID clubId);
+
+    List<User> findByClub_IdAndRoleOrderByLastNameAscFirstNameAsc(
+            UUID clubId,
+            Role role
+    );
+
 }

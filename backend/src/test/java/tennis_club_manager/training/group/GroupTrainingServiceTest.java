@@ -23,6 +23,13 @@ import tennis_club_manager.training.TrainingActorLock;
 import tennis_club_manager.training.individual.IndividualTrainingSlotRepository;
 import tennis_club_manager.training.individual.IndividualTrainingReservationRepository;
 
+import tennis_club_manager.User;
+import tennis_club_manager.UserRepo;
+import tennis_club_manager.Role;
+import org.junit.jupiter.api.BeforeEach;
+
+import org.springframework.test.util.ReflectionTestUtils;
+
 @ExtendWith(MockitoExtension.class)
 class GroupTrainingServiceTest {
 
@@ -41,6 +48,9 @@ class GroupTrainingServiceTest {
     @Mock
     private TrainingActorLock trainingActorLock;
 
+    @Mock
+    private UserRepo userRepo;
+
     @InjectMocks
     private GroupTrainingService service;
 
@@ -48,7 +58,6 @@ class GroupTrainingServiceTest {
     private final UUID trainingId = UUID.randomUUID();
     private final UUID playerId = UUID.randomUUID();
 
-    // Създава валидна бъдеща тренировка
     private GroupTraining createFutureTraining() {
         return new GroupTraining(
                 clubId,
@@ -72,6 +81,18 @@ class GroupTrainingServiceTest {
         )).thenAnswer(invocation ->
                 invocation.getArgument(0)
         );
+    }
+
+    @BeforeEach
+    void setupValidCoach() {
+        User coach = User.builder()
+                .role(Role.coach)
+                .build();
+
+        lenient().when(userRepo.findByIdAndClubId(
+                any(UUID.class),
+                any(UUID.class)
+        )).thenReturn(Optional.of(coach));
     }
 
     @Test
@@ -1597,4 +1618,489 @@ class GroupTrainingServiceTest {
                 .saveAndFlush(reserve);
     }
 
+    @Test
+    void shouldNotBypassExistingReservesWhenMainSpotIsEmpty() {
+        mockTraining(createFutureTraining());
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.main
+        )).thenReturn(3L);
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.reserve
+        )).thenReturn(2L);
+
+        mockSave();
+
+        GroupEnrollment result = service.enrollPlayer(
+                clubId, trainingId, playerId
+        );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                result.getStatus()
+        );
+        assertEquals(3, result.getQueuePosition());
+    }
+
+    @Test
+    void shouldRejectCancellationOfEnrollmentAfterTrainingStarted() {
+        GroupTraining pastTraining = new GroupTraining(
+                clubId,
+                UUID.randomUUID(),
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        mockTraining(pastTraining);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.cancelEnrollment(
+                        clubId, trainingId, playerId
+                )
+        );
+
+        verifyNoInteractions(enrollmentRepository);
+    }
+
+    @Test
+    void shouldRejectCancellationOfPastGroupTraining() {
+        GroupTraining pastTraining = new GroupTraining(
+                clubId,
+                UUID.randomUUID(),
+                LocalDate.now().minusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        mockTraining(pastTraining);
+
+        assertThrows(IllegalStateException.class, () ->
+                service.cancelGroupTraining(
+                        clubId, trainingId
+                )
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectNewPlayerWhenReserveQueueIsFull() {
+        mockTraining(createFutureTraining());
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.main
+        )).thenReturn(3L);
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                trainingId,
+                GroupEnrollment.EnrollmentStatus.reserve
+        )).thenReturn(4L);
+
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> service.enrollPlayer(
+                        clubId,
+                        trainingId,
+                        playerId
+                )
+        );
+
+        assertEquals("Training is full", exception.getMessage());
+
+        verify(enrollmentRepository, never())
+                .save(any(GroupEnrollment.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithNonExistentCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithPlayerAsCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        User player = User.builder()
+                .role(Role.player)
+                .build();
+
+        doReturn(Optional.of(player))
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectCreatingTrainingWithCoachFromAnotherClub() {
+        UUID coachId = UUID.randomUUID();
+
+        // The coach is not found within the requested club.
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.createGroupTraining(
+                        clubId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        verify(userRepo).findByIdAndClubId(
+                coachId,
+                clubId
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectUpdatingTrainingWithNonExistentCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        mockTraining(createFutureTraining());
+
+        doReturn(Optional.empty())
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.updateGroupTraining(
+                        clubId,
+                        trainingId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldRejectUpdatingTrainingWithPlayerAsCoach() {
+        UUID coachId = UUID.randomUUID();
+
+        mockTraining(createFutureTraining());
+
+        User player = User.builder()
+                .role(Role.player)
+                .build();
+
+        doReturn(Optional.of(player))
+                .when(userRepo)
+                .findByIdAndClubId(coachId, clubId);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.updateGroupTraining(
+                        clubId,
+                        trainingId,
+                        coachId,
+                        LocalDate.now().plusDays(30),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        verify(trainingRepository, never())
+                .save(any(GroupTraining.class));
+    }
+
+    @Test
+    void shouldReturnDetailedGroupTrainingInformation() {
+        UUID clubId = UUID.randomUUID();
+        UUID coachId = UUID.randomUUID();
+
+        GroupTraining training = new GroupTraining(
+                clubId,
+                coachId,
+                LocalDate.now().plusDays(30),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        User coach = User.builder()
+                .firstName("Ivan")
+                .lastName("Petrov")
+                .role(Role.coach)
+                .build();
+
+        when(userRepo.findByIdAndClubId(
+                coachId,
+                clubId
+        )).thenReturn(Optional.of(coach));
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                training.getId(),
+                GroupEnrollment.EnrollmentStatus.main
+        )).thenReturn(3L);
+
+        when(enrollmentRepository.countByGroupTrainingIdAndStatus(
+                training.getId(),
+                GroupEnrollment.EnrollmentStatus.reserve
+        )).thenReturn(2L);
+
+        GroupTrainingResponse response =
+                service.getDetailedTrainingResponse(
+                        clubId,
+                        training
+                );
+
+        assertEquals("Ivan", response.coachFirstName());
+        assertEquals("Petrov", response.coachLastName());
+
+        assertEquals(3L, response.mainPlayersCount());
+        assertEquals(2L, response.reservePlayersCount());
+
+        assertEquals(coachId, response.coachId());
+        assertEquals(clubId, response.clubId());
+
+        assertNull(response.myEnrollmentStatus());
+        assertNull(response.myReservePosition());
+    }
+
+    @Test
+    void shouldRejectDetailedTrainingFromAnotherClub() {
+        UUID clubId = UUID.randomUUID();
+        UUID anotherClubId = UUID.randomUUID();
+        UUID coachId = UUID.randomUUID();
+
+        GroupTraining training = new GroupTraining(
+                anotherClubId,
+                coachId,
+                LocalDate.now().plusDays(30),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        assertThrows(
+                GroupTrainingNotFoundException.class,
+                () -> service.getDetailedTrainingResponse(
+                        clubId,
+                        training
+                )
+        );
+
+        verify(enrollmentRepository, never())
+                .countByGroupTrainingIdAndStatus(
+                        any(),
+                        any()
+                );
+    }
+
+    @Test
+    void shouldReturnMainEnrollmentStatusForCurrentPlayer() {
+        UUID clubId = UUID.randomUUID();
+        UUID coachId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+
+        GroupTraining training = new GroupTraining(
+                clubId,
+                coachId,
+                LocalDate.now().plusDays(30),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        UUID trainingId = UUID.randomUUID();
+        ReflectionTestUtils.setField(training, "id", trainingId);
+
+        User coach = User.builder()
+                .firstName("Ivan")
+                .lastName("Petrov")
+                .role(Role.coach)
+                .build();
+
+        when(userRepo.findByIdAndClubId(
+                coachId, clubId
+        )).thenReturn(Optional.of(coach));
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                trainingId,
+                playerId,
+                GroupEnrollment.EnrollmentStatus.main,
+                null
+        );
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(training.getId()),
+                        eq(playerId),
+                        any()
+                )).thenReturn(Optional.of(enrollment));
+
+        GroupTrainingResponse response =
+                service.getDetailedTrainingResponse(
+                        clubId,
+                        training,
+                        playerId
+                );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.main,
+                response.myEnrollmentStatus()
+        );
+
+        assertNull(response.myReservePosition());
+    }
+
+    @Test
+    void shouldReturnReservePositionForCurrentPlayer() {
+        UUID clubId = UUID.randomUUID();
+        UUID coachId = UUID.randomUUID();
+        UUID playerId = UUID.randomUUID();
+
+        GroupTraining training = new GroupTraining(
+                clubId,
+                coachId,
+                LocalDate.now().plusDays(30),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 30),
+                "BEGINNER"
+        );
+
+        UUID trainingId = UUID.randomUUID();
+        ReflectionTestUtils.setField(training, "id", trainingId);
+
+        User coach = User.builder()
+                .firstName("Ivan")
+                .lastName("Petrov")
+                .role(Role.coach)
+                .build();
+
+        when(userRepo.findByIdAndClubId(
+                coachId, clubId
+        )).thenReturn(Optional.of(coach));
+
+        GroupEnrollment enrollment = new GroupEnrollment(
+                trainingId,
+                playerId,
+                GroupEnrollment.EnrollmentStatus.reserve,
+                2
+        );
+
+        when(enrollmentRepository
+                .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                        eq(training.getId()),
+                        eq(playerId),
+                        any()
+                )).thenReturn(Optional.of(enrollment));
+
+        GroupTrainingResponse response =
+                service.getDetailedTrainingResponse(
+                        clubId,
+                        training,
+                        playerId
+                );
+
+        assertEquals(
+                GroupEnrollment.EnrollmentStatus.reserve,
+                response.myEnrollmentStatus()
+        );
+
+        assertEquals(
+                2,
+                response.myReservePosition()
+        );
+    }
+
+    @Test
+    void shouldRejectInvalidGroupTrainingDateRange() {
+        UUID clubId = UUID.randomUUID();
+
+        LocalDate startDate = LocalDate.now().plusDays(20);
+        LocalDate endDate = LocalDate.now().plusDays(10);
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> service.getDetailedScheduledTrainingsByDateRange(
+                        clubId,
+                        startDate,
+                        endDate
+                )
+        );
+
+        assertEquals(
+                "End date must not be before start date",
+                exception.getMessage()
+        );
+
+        verifyNoInteractions(trainingRepository);
+    }
 }

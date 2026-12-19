@@ -21,6 +21,12 @@ import tennis_club_manager.training.individual.IndividualTrainingReservationRepo
 
 import tennis_club_manager.training.TrainingActorLock;
 
+import tennis_club_manager.User;
+import tennis_club_manager.UserRepo;
+import tennis_club_manager.Role;
+
+import java.util.Optional;
+
 @Service
 public class GroupTrainingService {
 
@@ -29,6 +35,8 @@ public class GroupTrainingService {
     private final IndividualTrainingSlotRepository individualSlotRepository;
     private final IndividualTrainingReservationRepository individualReservationRepository;
     private final TrainingActorLock trainingActorLock;
+    private final UserRepo userRepo;
+
 
     private static final Set<GroupEnrollment.EnrollmentStatus>
             ACTIVE_STATUSES = Set.of(
@@ -41,13 +49,15 @@ public class GroupTrainingService {
             GroupEnrollmentRepository enrollmentRepository,
             IndividualTrainingSlotRepository individualSlotRepository,
             IndividualTrainingReservationRepository individualReservationRepository,
-            TrainingActorLock trainingActorLock
+            TrainingActorLock trainingActorLock,
+            UserRepo userRepo
     ) {
         this.trainingRepository = trainingRepository;
         this.enrollmentRepository = enrollmentRepository;
         this.individualSlotRepository = individualSlotRepository;
         this.individualReservationRepository = individualReservationRepository;
         this.trainingActorLock = trainingActorLock;
+        this.userRepo = userRepo;
     }
 
     @Transactional
@@ -66,11 +76,8 @@ public class GroupTrainingService {
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(trainingId, clubId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Training not found"
-                        )
-                );
+                .orElseThrow(GroupTrainingNotFoundException::new);
+
 
         if (training.getStatus()
                 != GroupTraining.TrainingStatus.scheduled) {
@@ -120,6 +127,14 @@ public class GroupTrainingService {
                         Math.toIntExact(reserveCount)
                 );
 
+        if (reserveCount > 0
+                && placement == GroupTrainingCapacityPolicy.Placement.MAIN) {
+
+            placement = GroupTrainingCapacityPolicy.choosePlacement(
+                    4,
+                    Math.toIntExact(reserveCount)
+            );
+        }
 
         if (placement == GroupTrainingCapacityPolicy.Placement.MAIN) {
             ensureNoOverlappingMainTraining(
@@ -194,17 +209,24 @@ public class GroupTrainingService {
                         GroupTrainingNotFoundException::new
                 );
 
+        LocalDateTime startDateTime = LocalDateTime.of(
+                training.getScheduledDate(),
+                training.getStartTime()
+        );
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Cannot cancel enrollment for a training that has already started"
+            );
+        }
+
         GroupEnrollment enrollment = enrollmentRepository
                 .findByGroupTrainingIdAndPlayerIdAndStatusIn(
                         trainingId,
                         playerId,
                         ACTIVE_STATUSES
                 )
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Active enrollment not found"
-                        )
-                );
+                .orElseThrow(GroupEnrollmentNotFoundException::new);
 
         boolean wasMain = enrollment.getStatus()
                 == GroupEnrollment.EnrollmentStatus.main;
@@ -291,6 +313,23 @@ public class GroupTrainingService {
         enrollmentRepository.saveAll(reserves);
     }
 
+    private void validateCoach(UUID clubId, UUID coachId) {
+
+        User coach = userRepo.findByIdAndClubId(
+                coachId,
+                clubId
+        ).orElseThrow(() ->
+                new IllegalArgumentException(
+                        "Coach not found in this club"
+                )
+        );
+
+        if (coach.getRole() != Role.coach) {
+            throw new IllegalArgumentException(
+                    "Selected user is not a coach"
+            );
+        }
+    }
 
     @Transactional
     public GroupTraining createGroupTraining(
@@ -310,6 +349,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(level);
 
         trainingActorLock.lockClub(clubId);
+        validateCoach(clubId, coachId);
         trainingActorLock.lockCoach(coachId);
 
         GroupTraining training = new GroupTraining(
@@ -381,7 +421,6 @@ public class GroupTrainingService {
         Objects.requireNonNull(trainingId);
 
         trainingActorLock.lockClub(clubId);
-        trainingActorLock.lockClub(clubId);
 
         GroupTraining training = trainingRepository
                 .findByIdAndClubIdForUpdate(
@@ -392,6 +431,16 @@ public class GroupTrainingService {
                         GroupTrainingNotFoundException::new
                 );
 
+        LocalDateTime startDateTime = LocalDateTime.of(
+                training.getScheduledDate(),
+                training.getStartTime()
+        );
+
+        if (!startDateTime.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Cannot cancel a training that has already started"
+            );
+        }
 
         training.cancel();
 
@@ -418,6 +467,7 @@ public class GroupTrainingService {
         Objects.requireNonNull(endTime);
         Objects.requireNonNull(level);
 
+        trainingActorLock.lockClub(clubId);
         trainingActorLock.lockCoach(coachId);
 
         if (!endTime.isAfter(startTime)) {
@@ -458,6 +508,8 @@ public class GroupTrainingService {
                     "Training must be in the future"
             );
         }
+
+        validateCoach(clubId, coachId);
 
         List<GroupTraining> existingTrainings =
                 trainingRepository
@@ -557,6 +609,175 @@ public class GroupTrainingService {
                 );
     }
 
+    @Transactional(readOnly = true)
+    public List<GroupTrainingResponse> getDetailedScheduledTrainingsByDate(
+            UUID clubId,
+            LocalDate date
+    ) {
+        return getDetailedScheduledTrainingsByDate(
+                clubId,
+                date,
+                null
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupTrainingResponse>
+    getDetailedScheduledTrainingsByDateRange(
+            UUID clubId,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+        return getDetailedScheduledTrainingsByDateRange(
+                clubId,
+                startDate,
+                endDate,
+                null
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupTrainingResponse>
+    getDetailedScheduledTrainingsByDateRange(
+            UUID clubId,
+            LocalDate startDate,
+            LocalDate endDate,
+            UUID playerId
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(startDate);
+        Objects.requireNonNull(endDate);
+
+        if (endDate.isBefore(startDate)) {
+            throw new IllegalArgumentException(
+                    "End date must not be before start date"
+            );
+        }
+
+        List<GroupTraining> trainings =
+                trainingRepository
+                        .findByClubIdAndScheduledDateBetweenAndStatusOrderByScheduledDateAscStartTimeAsc(
+                                clubId,
+                                startDate,
+                                endDate,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        return trainings.stream()
+                .map(training ->
+                        getDetailedTrainingResponse(
+                                clubId,
+                                training,
+                                playerId
+                        )
+                )
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupTrainingResponse> getDetailedScheduledTrainingsByDate(
+            UUID clubId,
+            LocalDate date,
+            UUID playerId
+    ) {
+        List<GroupTraining> trainings =
+                getScheduledTrainingsByDate(clubId, date);
+
+        return trainings.stream()
+                .map(training ->
+                        getDetailedTrainingResponse(
+                                clubId,
+                                training,
+                                playerId
+                        )
+                )
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public GroupTrainingResponse getDetailedTrainingResponse(
+            UUID clubId,
+            GroupTraining training
+    ) {
+        return getDetailedTrainingResponse(
+                clubId,
+                training,
+                null
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public GroupTrainingResponse getDetailedTrainingResponse(
+            UUID clubId,
+            GroupTraining training,
+            UUID playerId
+    ) {
+        Objects.requireNonNull(clubId);
+        Objects.requireNonNull(training);
+
+        if (!clubId.equals(training.getClubId())) {
+            throw new GroupTrainingNotFoundException();
+        }
+
+        User coach = userRepo.findByIdAndClubId(
+                training.getCoachId(),
+                clubId
+        ).orElseThrow(() ->
+                new IllegalStateException(
+                        "Training coach not found in this club"
+                )
+        );
+
+        long mainPlayersCount =
+                enrollmentRepository.countByGroupTrainingIdAndStatus(
+                        training.getId(),
+                        GroupEnrollment.EnrollmentStatus.main
+                );
+
+        long reservePlayersCount =
+                enrollmentRepository.countByGroupTrainingIdAndStatus(
+                        training.getId(),
+                        GroupEnrollment.EnrollmentStatus.reserve
+                );
+
+        GroupEnrollment.EnrollmentStatus myEnrollmentStatus = null;
+        Integer myReservePosition = null;
+
+        if (playerId != null) {
+            Optional<GroupEnrollment> enrollment =
+                    enrollmentRepository
+                            .findByGroupTrainingIdAndPlayerIdAndStatusIn(
+                                    training.getId(),
+                                    playerId,
+                                    Set.of(
+                                            GroupEnrollment.EnrollmentStatus.main,
+                                            GroupEnrollment.EnrollmentStatus.reserve
+                                    )
+                            );
+
+            if (enrollment.isPresent()) {
+                GroupEnrollment myEnrollment = enrollment.get();
+
+                myEnrollmentStatus = myEnrollment.getStatus();
+
+                if (myEnrollmentStatus ==
+                        GroupEnrollment.EnrollmentStatus.reserve) {
+                    myReservePosition =
+                            myEnrollment.getQueuePosition();
+                }
+            }
+        }
+
+        return GroupTrainingResponse.from(
+                training,
+                coach.getFirstName(),
+                coach.getLastName(),
+                mainPlayersCount,
+                reservePlayersCount,
+                myEnrollmentStatus,
+                myReservePosition
+        );
+    }
 
     @Transactional(readOnly = true)
     public GroupTrainingParticipantsResponse getParticipants(

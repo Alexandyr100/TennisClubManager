@@ -143,5 +143,75 @@ public class IndividualTrainingSlot {
         this.status = SlotStatus.cancelled;
     }
 
-}
+    public void cancelBooked() {
 
+        if (status != SlotStatus.booked) {
+            throw new IllegalStateException(
+                    "Only booked training slots can be cancelled by coach"
+            );
+        }
+
+        LocalDateTime slotStart = LocalDateTime.of(
+                scheduledDate,
+                startTime
+        );
+
+        if (!slotStart.isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException(
+                    "Training slot has already started"
+            );
+        }
+
+        this.status = SlotStatus.cancelled;
+    }
+
+    public void updateSchedule(
+            LocalDate scheduledDate,
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        Objects.requireNonNull(scheduledDate);
+        Objects.requireNonNull(startTime);
+        Objects.requireNonNull(endTime);
+
+        if (status != SlotStatus.available) {
+            throw new IllegalStateException(
+                    "Only available training slots can be updated"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        LocalDateTime currentStart = LocalDateTime.of(
+                this.scheduledDate,
+                this.startTime
+        );
+
+        if (!currentStart.isAfter(now)) {
+            throw new IllegalStateException(
+                    "Training slot has already started"
+            );
+        }
+
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException(
+                    "End time must be after start time"
+            );
+        }
+
+        LocalDateTime newStart = LocalDateTime.of(
+                scheduledDate,
+                startTime
+        );
+
+        if (!newStart.isAfter(now)) {
+            throw new IllegalStateException(
+                    "Training slot must be in the future"
+            );
+        }
+
+        this.scheduledDate = scheduledDate;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+}

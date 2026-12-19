@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest {
 
     private static final long TIMEOUT_SECONDS = 15;
@@ -130,7 +132,7 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
 
         assertEquals(4L, mainCount, "Main capacity must never exceed 4");
         assertEquals(1, reserves.size(), "Second concurrent player must be placed as reserve");
-        assertEquals(1, reserves.get(0).getQueuePosition());
+        assertEquals(1, reserves.getFirst().getQueuePosition());
     }
 
     // Test 3 — Overlapping reservations for the same player (individual + group)
@@ -288,8 +290,104 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
         );
     }
 
+
+    @Test
+    void test6_concurrentGroupUpdateAndIndividualBooking_preventsPlayerConflict()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Group Update Race");
+        UUID groupCoach = insertUser(clubId, "coach", "groupCoach");
+        UUID individualCoach = insertUser(clubId, "coach", "individualCoach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(8);
+
+        GroupTraining training = groupTrainingService.createGroupTraining(
+                clubId,
+                groupCoach,
+                date,
+                LocalTime.of(9, 0),
+                LocalTime.of(10, 0),
+                "Intermediate"
+        );
+
+        groupTrainingService.enrollPlayer(
+                clubId,
+                training.getId(),
+                playerId
+        );
+
+        IndividualTrainingSlot slot = individualTrainingService.createSlot(
+                clubId,
+                individualCoach,
+                date,
+                LocalTime.of(15, 30),
+                LocalTime.of(16, 30)
+        );
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        groupCoach,
+                        date,
+                        LocalTime.of(15, 0),
+                        LocalTime.of(16, 0),
+                        "Intermediate"
+                ),
+                () -> individualTrainingService.bookSlot(
+                        clubId,
+                        slot.getId(),
+                        playerId
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Exactly one conflicting operation must succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The other operation must be rejected"
+        );
+
+        GroupTraining updatedTraining = groupTrainingRepository
+                .findById(training.getId())
+                .orElseThrow();
+
+        boolean groupWasMoved =
+                updatedTraining.getStartTime().equals(LocalTime.of(15, 0))
+                        && updatedTraining.getEndTime().equals(LocalTime.of(16, 0));
+
+        boolean hasActiveIndividualBooking =
+                individualReservationRepository
+                        .findByPlayerIdAndStatus(
+                                playerId,
+                                IndividualTrainingReservation
+                                        .ReservationStatus.booked
+                        )
+                        .stream()
+                        .anyMatch(reservation ->
+                                reservation.getSlotId().equals(slot.getId())
+                        );
+
+        assertFalse(
+                groupWasMoved && hasActiveIndividualBooking,
+                "Player must never have overlapping group and individual trainings"
+        );
+
+        assertTrue(
+                groupWasMoved || hasActiveIndividualBooking,
+                "Exactly one operation must be persisted"
+        );
+    }
+
     private ConcurrentRunResult runConcurrently(List<Callable<?>> tasks) throws Exception {
-        ExecutorService executor = Executors.newFixedThreadPool(tasks.size());
+        ExecutorService executor = Executors.
+                newFixedThreadPool(tasks.size());
         CountDownLatch readyLatch = new CountDownLatch(tasks.size());
         CountDownLatch startLatch = new CountDownLatch(1);
         CountDownLatch doneLatch = new CountDownLatch(tasks.size());
@@ -333,4 +431,599 @@ class TrainingConcurrencyIntegrationTest extends AbstractPostgresIntegrationTest
 
     private record ConcurrentRunResult(int successCount, int failureCount, List<Throwable> failures) {
     }
+
+    @Test
+    void test7_cannotCreateGroupTrainingWithCoachFromAnotherClub() {
+        UUID firstClubId = insertClub("TC Coach Validation A");
+        UUID secondClubId = insertClub("TC Coach Validation B");
+
+        UUID coachId = insertUser(
+                secondClubId,
+                "coach",
+                "foreignCoach"
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.createGroupTraining(
+                        firstClubId,
+                        coachId,
+                        LocalDate.now().plusDays(10),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void test8_cannotCreateGroupTrainingWithPlayerAsCoach() {
+        UUID clubId = insertClub("TC Coach Role Validation");
+
+        UUID playerId = insertUser(
+                clubId,
+                "player",
+                "notACoach"
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.createGroupTraining(
+                        clubId,
+                        playerId,
+                        LocalDate.now().plusDays(10),
+                        LocalTime.of(12, 0),
+                        LocalTime.of(13, 0),
+                        "BEGINNER"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+    }
+
+    @Test
+    void test9_cannotUpdateGroupTrainingWithCoachFromAnotherClub() {
+        UUID clubId = insertClub("TC Coach Update A");
+        UUID otherClubId = insertClub("TC Coach Update B");
+
+        UUID originalCoachId = insertUser(
+                clubId, "coach", "originalCoach"
+        );
+
+        UUID foreignCoachId = insertUser(
+                otherClubId, "coach", "foreignUpdateCoach"
+        );
+
+        LocalDate date = LocalDate.now().plusDays(12);
+
+        GroupTraining training =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        originalCoachId,
+                        date,
+                        LocalTime.of(9, 0),
+                        LocalTime.of(10, 0),
+                        "BEGINNER"
+                );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        foreignCoachId,
+                        date,
+                        LocalTime.of(11, 0),
+                        LocalTime.of(12, 0),
+                        "INTERMEDIATE"
+                )
+        );
+
+        assertEquals(
+                "Coach not found in this club",
+                exception.getMessage()
+        );
+
+        GroupTraining unchanged = groupTrainingRepository
+                .findByIdAndClubId(training.getId(), clubId)
+                .orElseThrow();
+
+        assertEquals(originalCoachId, unchanged.getCoachId());
+        assertEquals(LocalTime.of(9, 0), unchanged.getStartTime());
+    }
+
+    @Test
+    void test10_cannotUpdateGroupTrainingWithPlayerAsCoach() {
+        UUID clubId = insertClub("TC Coach Update Role");
+
+        UUID coachId = insertUser(
+                clubId, "coach", "validUpdateCoach"
+        );
+
+        UUID playerId = insertUser(
+                clubId, "player", "invalidUpdateCoach"
+        );
+
+        LocalDate date = LocalDate.now().plusDays(13);
+
+        GroupTraining training =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+                );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> groupTrainingService.updateGroupTraining(
+                        clubId,
+                        training.getId(),
+                        playerId,
+                        date,
+                        LocalTime.of(12, 0),
+                        LocalTime.of(13, 0),
+                        "INTERMEDIATE"
+                )
+        );
+
+        assertEquals(
+                "Selected user is not a coach",
+                exception.getMessage()
+        );
+
+        GroupTraining unchanged = groupTrainingRepository
+                .findByIdAndClubId(training.getId(), clubId)
+                .orElseThrow();
+
+        assertEquals(coachId, unchanged.getCoachId());
+        assertEquals(LocalTime.of(10, 0), unchanged.getStartTime());
+    }
+
+    @Test
+    void test11_groupTrainingDateRangeFiltering() {
+        UUID clubId = insertClub("TC Listing Range A");
+        UUID otherClubId = insertClub("TC Listing Range B");
+
+        UUID coachId = insertUser(
+                clubId, "coach", "rangeCoach"
+        );
+
+        UUID otherCoachId = insertUser(
+                otherClubId, "coach", "otherRangeCoach"
+        );
+
+        LocalDate startDate = LocalDate.now().plusDays(20);
+        LocalDate endDate = startDate.plusDays(5);
+
+        GroupTraining firstTraining =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        startDate,
+                        LocalTime.of(9, 0),
+                        LocalTime.of(10, 0),
+                        "BEGINNER"
+                );
+
+        GroupTraining lastTraining =
+                groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        endDate,
+                        LocalTime.of(15, 0),
+                        LocalTime.of(16, 0),
+                        "INTERMEDIATE"
+                );
+
+        groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        startDate.minusDays(1),
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0),
+                        "BEGINNER"
+        );
+
+         groupTrainingService.createGroupTraining(
+                clubId,
+                coachId,
+                endDate.plusDays(1),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        GroupTraining cancelledTraining =
+                groupTrainingService.createGroupTraining(
+                 clubId,
+                 coachId,
+                 startDate.plusDays(2),
+                 LocalTime.of(11, 0),
+                 LocalTime.of(12, 0),
+                 "BEGINNER"
+                );
+
+        groupTrainingService.cancelGroupTraining(
+                clubId,
+                cancelledTraining.getId()
+        );
+
+
+        GroupTraining savedCancelledTraining =
+                groupTrainingRepository.findByIdAndClubId(
+                        cancelledTraining.getId(),
+                        clubId
+                ).orElseThrow();
+
+        assertEquals(
+                GroupTraining.TrainingStatus.cancelled,
+                savedCancelledTraining.getStatus(),
+                "Cancelled training must have cancelled status in the database"
+        );
+
+        groupTrainingService.createGroupTraining(
+                otherClubId,
+                otherCoachId,
+                startDate.plusDays(3),
+                LocalTime.of(10, 0),
+                LocalTime.of(11, 0),
+                "BEGINNER"
+        );
+
+        var result =
+                groupTrainingService
+                        .getDetailedScheduledTrainingsByDateRange(
+                                clubId,
+                                startDate,
+                                endDate
+                        );
+
+        assertEquals(2, result.size());
+
+        assertEquals(
+                firstTraining.getId(),
+                result.get(0).id()
+        );
+
+        assertEquals(
+                lastTraining.getId(),
+                result.get(1).id()
+        );
+
+        assertTrue(result.stream().allMatch(
+                training -> clubId.equals(training.clubId())
+        ));
+
+        assertTrue(result.stream().allMatch(
+                training ->
+                        training.status()
+                                == GroupTraining.TrainingStatus.scheduled
+        ));
+
+        assertNotNull(result.getFirst().coachFirstName());
+        assertNotNull(result.getFirst().coachLastName());
+
+        assertEquals(0L, result.getFirst().mainPlayersCount());
+        assertEquals(0L, result.getFirst().reservePlayersCount());
+    }
+
+    @Test
+    void test12_concurrentIndividualSlotUpdateAndBooking_keepsConsistentState()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Update Booking Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(12);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        UUID slotId = slot.getId();
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.updateSlot(
+                        clubId,
+                        coachId,
+                        slotId,
+                        date,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                ),
+
+                () -> individualTrainingService.bookSlot(
+                        clubId,
+                        slotId,
+                        playerId
+                )
+        ));
+
+        assertTrue(
+                result.successCount() >= 1,
+                "At least the booking must succeed"
+        );
+
+        assertEquals(
+                2,
+                result.successCount() + result.failureCount(),
+                "Both concurrent operations must finish"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slotId)
+                        .orElseThrow();
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.booked,
+                savedSlot.getStatus()
+        );
+
+        IndividualTrainingReservation reservation =
+                individualReservationRepository.findBySlotIdAndStatus(
+                        slotId,
+                        IndividualTrainingReservation.ReservationStatus.booked
+                ).orElseThrow();
+
+        assertEquals(playerId, reservation.getPlayerId());
+
+        boolean updatedFirst =
+                savedSlot.getStartTime().equals(LocalTime.of(14, 0));
+
+        boolean bookedFirst =
+                savedSlot.getStartTime().equals(LocalTime.of(10, 0));
+
+        assertTrue(
+                updatedFirst || bookedFirst,
+                "The slot must retain either its original or updated schedule"
+        );
+
+        if (updatedFirst) {
+
+            assertEquals(
+                    LocalTime.of(15, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(2, result.successCount());
+            assertEquals(0, result.failureCount());
+
+        } else {
+
+            assertEquals(
+                    LocalTime.of(11, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(1, result.successCount());
+            assertEquals(1, result.failureCount());
+        }
+    }
+
+    @Test
+    void test13_concurrentIndividualUpdateAndGroupCreation_preventsCoachConflict()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Update Group Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+
+        LocalDate date = LocalDate.now().plusDays(13);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.updateSlot(
+                        clubId,
+                        coachId,
+                        slot.getId(),
+                        date,
+                        LocalTime.of(14, 0),
+                        LocalTime.of(15, 0)
+                ),
+
+                () -> groupTrainingService.createGroupTraining(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(14, 30),
+                        LocalTime.of(15, 30),
+                        "Intermediate"
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Only one conflicting operation should succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The other operation must be rejected"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slot.getId())
+                        .orElseThrow();
+
+        List<GroupTraining> scheduledGroups =
+                groupTrainingRepository
+                        .findByClubIdAndCoachIdAndScheduledDateAndStatus(
+                                clubId,
+                                coachId,
+                                date,
+                                GroupTraining.TrainingStatus.scheduled
+                        );
+
+        if (savedSlot.getStartTime().equals(LocalTime.of(14, 0))) {
+
+            assertEquals(
+                    LocalTime.of(15, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertTrue(
+                    scheduledGroups.isEmpty(),
+                    "Overlapping group training must not be created"
+            );
+
+        } else {
+
+            assertEquals(
+                    LocalTime.of(10, 0),
+                    savedSlot.getStartTime()
+            );
+
+            assertEquals(
+                    LocalTime.of(11, 0),
+                    savedSlot.getEndTime()
+            );
+
+            assertEquals(
+                    1,
+                    scheduledGroups.size(),
+                    "Exactly one group training should exist"
+            );
+
+            GroupTraining group = scheduledGroups.getFirst();
+
+            assertEquals(
+                    LocalTime.of(14, 30),
+                    group.getStartTime()
+            );
+
+            assertEquals(
+                    LocalTime.of(15, 30),
+                    group.getEndTime()
+            );
+        }
+
+        assertEquals(
+                IndividualTrainingSlot.SlotStatus.available,
+                savedSlot.getStatus()
+        );
+    }
+
+    @Test
+    void test14_concurrentCoachAndPlayerCancellation_keepsConsistentState()
+            throws Exception {
+
+        UUID clubId = insertClub("TC Cancellation Race");
+        UUID coachId = insertUser(clubId, "coach", "coach");
+        UUID playerId = insertUser(clubId, "player", "player");
+
+        LocalDate date = LocalDate.now().plusDays(14);
+
+        IndividualTrainingSlot slot =
+                individualTrainingService.createSlot(
+                        clubId,
+                        coachId,
+                        date,
+                        LocalTime.of(10, 0),
+                        LocalTime.of(11, 0)
+                );
+
+        IndividualTrainingReservation reservation =
+                individualTrainingService.bookSlot(
+                        clubId,
+                        slot.getId(),
+                        playerId
+                );
+
+        UUID slotId = slot.getId();
+        UUID reservationId = reservation.getId();
+
+        ConcurrentRunResult result = runConcurrently(List.of(
+
+                () -> individualTrainingService.cancelReservation(
+                        clubId,
+                        slotId,
+                        playerId
+                ),
+
+                () -> individualTrainingService.cancelBookedSlotByCoach(
+                        clubId,
+                        coachId,
+                        slotId
+                )
+        ));
+
+        assertEquals(
+                1,
+                result.successCount(),
+                "Exactly one cancellation must succeed"
+        );
+
+        assertEquals(
+                1,
+                result.failureCount(),
+                "The second cancellation must be rejected"
+        );
+
+        IndividualTrainingSlot savedSlot =
+                individualSlotRepository.findById(slotId)
+                        .orElseThrow();
+
+        IndividualTrainingReservation savedReservation =
+                individualReservationRepository.findById(reservationId)
+                        .orElseThrow();
+
+        assertEquals(
+                IndividualTrainingReservation.ReservationStatus.cancelled,
+                savedReservation.getStatus()
+        );
+
+        assertNotNull(
+                savedReservation.getCancelledAt(),
+                "Cancellation timestamp must be recorded"
+        );
+
+        assertTrue(
+                individualReservationRepository.findBySlotIdAndStatus(
+                        slotId,
+                        IndividualTrainingReservation.ReservationStatus.booked
+                ).isEmpty()
+        );
+
+        assertTrue(
+                savedSlot.getStatus()
+                        == IndividualTrainingSlot.SlotStatus.available
+                        ||
+                        savedSlot.getStatus()
+                                == IndividualTrainingSlot.SlotStatus.cancelled,
+                "Slot must be available or cancelled"
+        );
+
+        assertEquals(playerId, savedReservation.getPlayerId());
+        assertEquals(slotId, savedReservation.getSlotId());
+        assertNotNull(savedReservation.getBookedAt());
+    }
+
 }

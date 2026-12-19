@@ -55,4 +55,9 @@ public interface IndividualTrainingSlotRepository
             LocalDate scheduledDate,
             IndividualTrainingSlot.SlotStatus status
     );
+    List<IndividualTrainingSlot>
+    findByClubIdAndCoachIdOrderByScheduledDateAscStartTimeAsc(
+            UUID clubId,
+            UUID coachId
+    );
 }
