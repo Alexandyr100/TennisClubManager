@@ -163,21 +163,6 @@ public class MatchController {
         return ResponseEntity.ok(confirmed);
     }
 
-    @PostMapping("/matches/{matchId}/reject")
-    public ResponseEntity<MatchDto> rejectResult(
-            @PathVariable UUID matchId,
-            HttpSession session
-    ) {
-        SessionUser user = sessionUserProvider.requireAuthenticatedUser(session);
-        MatchDto rejected = matchService.rejectResult(
-                user.clubId(),
-                matchId,
-                user.userId(),
-                user.role()
-        );
-        return ResponseEntity.ok(rejected);
-    }
-
     @PostMapping("/matches/{matchId}/cancel")
     public ResponseEntity<MatchDto> cancelMatch(
             @PathVariable UUID matchId,

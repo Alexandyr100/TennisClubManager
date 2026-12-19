@@ -229,26 +229,6 @@ public class MatchService {
     }
 
     @Transactional
-    public MatchDto rejectResult(UUID clubId, UUID matchId, UUID adminId, String role) {
-        if (!"admin".equalsIgnoreCase(role)) {
-            throw MatchException.forbidden("Only a club administrator can reject results.");
-        }
-
-        TennisMatch match = lockMatchInClub(matchId, clubId);
-
-        if (match.getStatus() != MatchStatus.pending_confirmation || match.getConfirmedByAdminId() != null) {
-            throw MatchException.conflict("The match is not pending confirmation or the result has already been processed.");
-        }
-
-        match.setWinnerId(null);
-        match.setScore(null);
-        match.setStatus(MatchStatus.accepted);
-        TennisMatch saved = matchRepository.save(match);
-
-        return toDto(saved);
-    }
-
-    @Transactional
     public MatchDto cancelMatch(UUID clubId, UUID matchId, UUID currentUserId, String role) {
         TennisMatch match = lockMatchInClub(matchId, clubId);
 
@@ -257,9 +237,8 @@ public class MatchService {
             throw MatchException.forbidden("Only a match participant or an administrator can cancel it.");
         }
         if (match.getStatus() == MatchStatus.completed
-                || match.getStatus() == MatchStatus.cancelled
-                || match.getStatus() == MatchStatus.pending_confirmation) {
-            throw MatchException.conflict("A completed, cancelled, or result-submitted match cannot be cancelled.");
+                || match.getStatus() == MatchStatus.cancelled) {
+            throw MatchException.conflict("A completed or already cancelled match cannot be cancelled.");
         }
 
         match.setStatus(MatchStatus.cancelled);

@@ -1,8 +1,6 @@
 package tennis_club_manager;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -22,7 +20,11 @@ public interface UserRepo extends JpaRepository<User, UUID> {
 
     Optional<User> findByIdAndClubId(UUID id, UUID clubId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT u FROM User u WHERE u.id IN :ids AND u.club.id = :clubId ORDER BY u.id ASC")
+    @Query(value = """
+            SELECT * FROM users
+            WHERE id IN (:ids) AND club_id = :clubId
+            ORDER BY id ASC
+            FOR UPDATE
+            """, nativeQuery = true)
     List<User> findByIdsAndClubIdForUpdate(@Param("ids") List<UUID> ids, @Param("clubId") UUID clubId);
 }
